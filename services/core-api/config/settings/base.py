@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "modules.health",
     "modules.accounts",
+    "modules.ledger",
 ]
 
 MIDDLEWARE = [
