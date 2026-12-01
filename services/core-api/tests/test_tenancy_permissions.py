@@ -29,6 +29,38 @@ MATRIX = [
         None,
         {"owner": 200, "accountant": 200, "analyst": 200},
     ),
+    *[
+        (
+            "get",
+            f"/api/v1/orgs/{{org}}/{name}",
+            None,
+            {"owner": 200, "accountant": 200, "analyst": 200},
+        )
+        for name in ("bank-accounts", "categories", "transactions", "journal-entries")
+    ],
+    (
+        "post",
+        "/api/v1/orgs/{org}/bank-accounts",
+        {"display_name": "Matrix account", "currency": "EUR"},
+        {"owner": 201, "accountant": 201, "analyst": 403},
+    ),
+    (
+        "post",
+        "/api/v1/orgs/{org}/categories",
+        {"name": "Matrix category", "kind": "expense"},
+        {"owner": 201, "accountant": 201, "analyst": 403},
+    ),
+    # Ledger history is append-only: no edits or deletes through these lists.
+    *[
+        (
+            method,
+            f"/api/v1/orgs/{{org}}/{name}",
+            {},
+            {"owner": 403, "accountant": 403, "analyst": 403},
+        )
+        for name in ("transactions", "journal-entries")
+        for method in ("post", "delete")
+    ],
 ]
 
 CASES = [

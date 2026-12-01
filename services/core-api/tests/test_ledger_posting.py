@@ -1,4 +1,5 @@
 from datetime import date
+from decimal import ROUND_HALF_EVEN, Decimal
 from unittest import mock
 
 import pytest
@@ -12,7 +13,7 @@ from modules.ledger.models import (
     JournalLine,
     Transaction,
 )
-from modules.ledger.money import Money
+from modules.ledger.money import MAX_MINOR, InexactAmount, Money, to_minor
 from modules.ledger.services import (
     LineSpec,
     PostingError,
@@ -286,3 +287,95 @@ def test_names_are_unique_per_organization_only(org_a, org_b) -> None:
     Category.objects.create(organization=org_b, name="Rent", kind=CategoryKind.EXPENSE)
     with pytest.raises(IntegrityError), transaction.atomic():
         Category.objects.create(organization=org_a, name="Rent", kind=CategoryKind.EXPENSE)
+
+
+# --- boundaries ------------------------------------------------------------
+
+
+@pytest.mark.parametrize("off_by", [1, -1])
+def test_one_minor_unit_off_is_unbalanced(org_a, ledger, off_by) -> None:
+    with pytest.raises(PostingError) as exc:
+        post(
+            org_a,
+            [
+                LineSpec.debit(ledger["checking"], 10_000),
+                LineSpec.credit(ledger["sales"], 6_000),
+                LineSpec.credit(ledger["rent"], 4_000 + off_by),
+            ],
+        )
+
+    assert exc.value.code == "unbalanced"
+    assert "100.00 EUR" in str(exc.value)
+    assert JournalEntry.objects.count() == 0
+
+
+def test_largest_storable_amount_posts_exactly(org_a, ledger) -> None:
+    entry = post(
+        org_a,
+        [
+            LineSpec.debit(ledger["checking"], MAX_MINOR),
+            LineSpec.credit(ledger["sales"], MAX_MINOR),
+        ],
+    )
+
+    line = entry.lines.get(bank_account=ledger["checking"])
+    assert line.debit_minor == 9_223_372_036_854_775_807
+    assert bank_account_balance(ledger["checking"]) == Money(MAX_MINOR, "EUR")
+
+
+def test_one_past_the_bigint_limit_is_rejected(org_a, ledger) -> None:
+    with pytest.raises(PostingError) as exc:
+        post(
+            org_a,
+            [
+                LineSpec.debit(ledger["checking"], MAX_MINOR + 1),
+                LineSpec.credit(ledger["sales"], MAX_MINOR + 1),
+            ],
+        )
+
+    assert exc.value.code == "invalid_amount"
+    assert JournalEntry.objects.count() == 0
+
+
+@pytest.mark.parametrize(
+    "amount", [Decimal("1.00"), 1.0, "100", True], ids=["decimal", "float", "str", "bool"]
+)
+def test_line_amounts_must_be_integers_not_decimals(org_a, ledger, amount) -> None:
+    with pytest.raises(PostingError) as exc:
+        post(
+            org_a,
+            [LineSpec.debit(ledger["checking"], amount), LineSpec.credit(ledger["sales"], 100)],
+        )
+
+    assert exc.value.code == "invalid_amount"
+
+
+@pytest.mark.parametrize(
+    ("currency", "major", "minor"),
+    [("EUR", "0.01", 1), ("JPY", "1", 1), ("KWD", "0.001", 1), ("KWD", "1234.567", 1_234_567)],
+)
+def test_smallest_unit_per_currency_posts_and_balances(
+    org_a, ledger, currency, major, minor
+) -> None:
+    account = BankAccount.objects.create(
+        organization=org_a, display_name=f"{currency} till", currency=currency
+    )
+
+    post(
+        org_a,
+        [
+            LineSpec.debit(account, to_minor(major, currency)),
+            LineSpec.credit(ledger["sales"], minor),
+        ],
+        currency=currency,
+    )
+
+    assert bank_account_balance(account).amount == Decimal(major)
+
+
+def test_sub_minor_amounts_never_reach_the_ledger(org_a, ledger) -> None:
+    # 0.005 EUR cannot be represented; conversion fails before posting is attempted.
+    with pytest.raises(InexactAmount):
+        to_minor("0.005", "EUR")
+    assert to_minor("0.005", "EUR", rounding=ROUND_HALF_EVEN) == 0
+    assert to_minor("0.015", "EUR", rounding=ROUND_HALF_EVEN) == 2
