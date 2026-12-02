@@ -5,4 +5,5 @@ urlpatterns = [
     path("api/v1/", include("modules.accounts.urls")),
     path("api/v1/", include("modules.ledger.urls")),
     path("api/v1/", include("modules.imports.urls")),
+    path("api/v1/", include("modules.billing.urls")),
 ]

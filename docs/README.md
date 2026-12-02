@@ -9,5 +9,6 @@
 - [Identity and tenancy threat model](security/identity-threat-model.md)
 - [Ledger API](api/ledger.md)
 - [Statement imports API](api/imports.md)
+- [Invoices and bills API](api/billing.md)
 - [Ledger invariants, ER diagram and demo ledger](ledger/invariants.md)
 - Progress: [week 01](progress/week-01.md), [week 02](progress/week-02.md), [week 03](progress/week-03.md)
