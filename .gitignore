@@ -24,6 +24,7 @@ __pycache__/
 
 # Never commit real bank statements or exports
 uploads/
+var/
 exports/
 *.ofx
 *.qfx

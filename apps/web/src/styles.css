@@ -346,3 +346,133 @@ body {
   align-items: center;
   margin-top: 0.75rem;
 }
+
+.panel {
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+}
+
+.panel .ledger {
+  margin-bottom: 1rem;
+}
+
+.toolbar {
+  flex-wrap: wrap;
+}
+
+fieldset.toolbar {
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+}
+
+.toolbar label.checkbox {
+  flex-direction: row;
+  align-items: center;
+}
+
+.hint {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.tabs button[aria-pressed='true'],
+.toolbar button[aria-pressed='true'] {
+  background: var(--accent);
+  color: #fff;
+}
+
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0 0 1rem;
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.status {
+  display: inline-block;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  background: #eceff3;
+  color: #36404d;
+}
+
+.status-sent,
+.status-approved {
+  background: #e8f0fb;
+  color: #1d3f6e;
+}
+
+.status-part_paid {
+  background: #fdf3dc;
+  color: #6b4a00;
+}
+
+.status-paid {
+  background: #e3f4e8;
+  color: #1d5a32;
+}
+
+.status-void {
+  text-decoration: line-through;
+}
+
+.overdue {
+  color: #a12622;
+  font-weight: 600;
+}
+
+.history {
+  padding-left: 1.25rem;
+  font-size: 0.875rem;
+}
+
+.inline-add {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: end;
+}
+
+.stacked {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0.75rem 0;
+  font-size: 0.875rem;
+  color: var(--muted);
+}

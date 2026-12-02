@@ -21,9 +21,7 @@ from modules.accounts.models import Membership, Organization, Role
 
 def make_user(email: str, **extra):
     """An active user with an unusable password (tests sign in with force_login)."""
-    return get_user_model().objects.create_user(
-        username=email, email=email, password=None, **extra
-    )
+    return get_user_model().objects.create_user(username=email, email=email, password=None, **extra)
 
 
 @pytest.fixture

@@ -34,6 +34,8 @@ INSTALLED_APPS = [
     "modules.health",
     "modules.accounts",
     "modules.ledger",
+    "modules.imports",
+    "modules.billing",
 ]
 
 MIDDLEWARE = [
@@ -62,6 +64,17 @@ DATABASES = {
 }
 
 REDIS_URL = os.environ.get("REDIS_URL", "redis://127.0.0.1:6379/0")
+
+# Uploaded statement files (see `modules/imports/storage.py`). Local disk for
+# now; the directory is outside the source tree's tracked files (`var/`).
+IMPORT_OBJECT_STORE = {
+    "BACKEND": os.environ.get("LEDGERLENS_IMPORT_STORE", "filesystem"),
+    "ROOT": os.environ.get("LEDGERLENS_IMPORT_STORE_DIR", str(BASE_DIR / "var" / "imports")),
+}
+# Statement uploads are capped at 2 MiB by the import service; keep the whole
+# request bounded too, and never spill uploads to temporary files.
+DATA_UPLOAD_MAX_MEMORY_SIZE = 3 * 1024 * 1024
+FILE_UPLOAD_MAX_MEMORY_SIZE = 3 * 1024 * 1024
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LANGUAGE_CODE = "en-us"

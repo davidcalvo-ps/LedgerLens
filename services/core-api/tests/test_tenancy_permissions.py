@@ -50,6 +50,48 @@ MATRIX = [
         {"name": "Matrix category", "kind": "expense"},
         {"owner": 201, "accountant": 201, "analyst": 403},
     ),
+    # Statement imports are bookkeeping work: analysts cannot see or upload them.
+    ("get", "/api/v1/orgs/{org}/imports", None, {"owner": 200, "accountant": 200, "analyst": 403}),
+    (
+        "post",
+        "/api/v1/orgs/{org}/imports",
+        {},
+        {"owner": 415, "accountant": 415, "analyst": 403},
+    ),
+    # Billing: everyone reads; owners and accountants add customers, vendors and documents.
+    *[
+        (
+            "get",
+            f"/api/v1/orgs/{{org}}/{name}",
+            None,
+            {"owner": 200, "accountant": 200, "analyst": 200},
+        )
+        for name in ("customers", "vendors", "invoices", "bills", "billing/calendar")
+    ],
+    *[
+        (
+            "post",
+            f"/api/v1/orgs/{{org}}/{name}",
+            {"name": "Matrix counterparty"},
+            {"owner": 201, "accountant": 201, "analyst": 403},
+        )
+        for name in ("customers", "vendors")
+    ],
+    *[
+        (
+            "post",
+            f"/api/v1/orgs/{{org}}/{name}",
+            {},
+            {"owner": 400, "accountant": 400, "analyst": 403},
+        )
+        for name in ("invoices", "bills")
+    ],
+    (
+        "delete",
+        "/api/v1/orgs/{org}/invoices",
+        {},
+        {"owner": 403, "accountant": 403, "analyst": 403},
+    ),
     # Ledger history is append-only: no edits or deletes through these lists.
     *[
         (
