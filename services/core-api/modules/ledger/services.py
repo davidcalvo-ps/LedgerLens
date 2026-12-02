@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from django.db import IntegrityError, transaction
-from django.db.models import Sum
+from django.db.models import Count, F, Q, Sum
 
 from modules.accounts.models import Organization
 
@@ -226,3 +226,104 @@ def bank_account_balance(account: BankAccount, *, as_of: date | None = None) -> 
         lines = lines.filter(entry__entry_date__lte=as_of)
     totals = lines.aggregate(debits=Sum("debit_minor"), credits=Sum("credit_minor"))
     return Money((totals["debits"] or 0) - (totals["credits"] or 0), account.currency)
+
+
+@dataclass(frozen=True)
+class InvariantViolation:
+    """One broken ledger rule found by `check_ledger_invariants`."""
+
+    code: str
+    ref: str
+    message: str
+
+
+def check_ledger_invariants(organization: Organization) -> list[InvariantViolation]:
+    """Re-check the posting rules against what is actually stored.
+
+    The posting service enforces these on the way in; this audit reads them back
+    so a bad migration, a manual SQL fix or a bug elsewhere shows up instead of
+    silently skewing balances. Returns an empty list when the ledger is sound.
+    """
+    problems: list[InvariantViolation] = []
+    entries = (
+        JournalEntry.objects.filter(organization=organization)
+        .annotate(
+            debits=Sum("lines__debit_minor"),
+            credits=Sum("lines__credit_minor"),
+            line_count=Count("lines"),
+        )
+        .order_by("entry_date", "posted_at", "id")
+    )
+    for entry in entries:
+        if entry.line_count < 2:
+            problems.append(
+                InvariantViolation("too_few_lines", str(entry.pk), f"{entry.line_count} line(s)")
+            )
+        if (entry.debits or 0) != (entry.credits or 0):
+            problems.append(
+                InvariantViolation(
+                    "unbalanced",
+                    str(entry.pk),
+                    f"debits {entry.debits or 0} != credits {entry.credits or 0}",
+                )
+            )
+
+    foreign_lines = (
+        JournalLine.objects.filter(entry__organization=organization)
+        .filter(
+            ~Q(bank_account__organization=organization) & Q(bank_account__isnull=False)
+            | ~Q(category__organization=organization) & Q(category__isnull=False)
+        )
+        .values_list("entry_id", flat=True)
+    )
+    for entry_id in sorted({str(pk) for pk in foreign_lines}):
+        problems.append(
+            InvariantViolation("cross_tenant_line", entry_id, "line targets another organization")
+        )
+
+    currency_lines = (
+        JournalLine.objects.filter(entry__organization=organization, bank_account__isnull=False)
+        .exclude(bank_account__currency=F("entry__currency"))
+        .values_list("entry_id", flat=True)
+    )
+    for entry_id in sorted({str(pk) for pk in currency_lines}):
+        problems.append(
+            InvariantViolation("currency_mismatch", entry_id, "bank line in another currency")
+        )
+
+    posted = Transaction.objects.filter(
+        organization=organization, journal_entry__isnull=False
+    ).select_related("journal_entry")
+    for txn in posted.order_by("posted_on", "id"):
+        on_account = JournalLine.objects.filter(
+            entry_id=txn.journal_entry_id, bank_account_id=txn.bank_account_id
+        ).aggregate(debits=Sum("debit_minor"), credits=Sum("credit_minor"))
+        net = (on_account["debits"] or 0) - (on_account["credits"] or 0)
+        if net != txn.amount_minor:
+            problems.append(
+                InvariantViolation(
+                    "transaction_mismatch",
+                    str(txn.pk),
+                    f"entry moves the account by {net}, transaction says {txn.amount_minor}",
+                )
+            )
+        if txn.journal_entry.entry_date != txn.posted_on:
+            problems.append(
+                InvariantViolation("transaction_date_mismatch", str(txn.pk), "entry date differs")
+            )
+
+    reversals = JournalEntry.objects.filter(
+        organization=organization, reverses__isnull=False
+    ).select_related("reverses")
+    for entry in reversals.order_by("entry_date", "id"):
+        if entry.reverses.reverses_id is not None:
+            problems.append(
+                InvariantViolation("reversal_of_reversal", str(entry.pk), "reverses a reversal")
+            )
+        if entry.entry_date < entry.reverses.entry_date:
+            problems.append(
+                InvariantViolation(
+                    "reversal_before_entry", str(entry.pk), "dated before the entry it reverses"
+                )
+            )
+    return problems

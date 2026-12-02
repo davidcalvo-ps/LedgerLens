@@ -8,4 +8,5 @@
 - [Demo accounts](setup/demo-accounts.md)
 - [Identity and tenancy threat model](security/identity-threat-model.md)
 - [Ledger API](api/ledger.md)
-- Progress: [week 01](progress/week-01.md), [week 02](progress/week-02.md)
+- [Ledger invariants, ER diagram and demo ledger](ledger/invariants.md)
+- Progress: [week 01](progress/week-01.md), [week 02](progress/week-02.md), [week 03](progress/week-03.md)

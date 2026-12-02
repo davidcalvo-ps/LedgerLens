@@ -14,7 +14,9 @@ allow the method.
 | `journal-entries` | every role | — (403) |
 
 Transactions and journal entries are read-only here: entries are written by
-the posting service and corrected by reversal, never edited.
+the posting service and corrected by reversal, never edited. The rules behind
+the numbers, an ER diagram and worked entries are in
+[ledger invariants](../ledger/invariants.md).
 
 ## Money
 

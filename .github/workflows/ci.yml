@@ -105,6 +105,16 @@ jobs:
           assert Organization.objects.count() == 2, Organization.objects.count()
           assert Membership.objects.count() == 5, Membership.objects.count()
           "
+      - name: Demo ledger seed is idempotent and balances
+        run: |
+          python manage.py seed_demo_ledger
+          python manage.py seed_demo_ledger | tee seed.log
+          grep -q "matches the documented balances" seed.log
+          python manage.py shell -c "
+          from modules.ledger.models import JournalEntry, Transaction
+          assert Transaction.objects.count() == 89, Transaction.objects.count()
+          assert JournalEntry.objects.count() == 87, JournalEntry.objects.count()
+          "
 
   compose:
     name: Compose config
