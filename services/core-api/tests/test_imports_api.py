@@ -169,6 +169,7 @@ def test_preview_reports_rows_errors_and_saves_mapping(accountant, org_a, accoun
         "new_rows": 3,
         "duplicate_rows": 0,
         "error_rows": 2,
+        "warning_rows": 0,
         "can_commit": False,
     }
     assert body["rows"][0] == {
@@ -178,6 +179,7 @@ def test_preview_reports_rows_errors_and_saves_mapping(accountant, org_a, accoun
         "amount_minor": 150000,
         "amount": "1500.00",
         "duplicate": False,
+        "warnings": [],
     }
     assert [(e["line"], e["code"]) for e in body["errors"]] == [
         (5, "invalid_date"),

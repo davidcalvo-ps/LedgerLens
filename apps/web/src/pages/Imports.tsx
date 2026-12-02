@@ -485,6 +485,13 @@ function PreviewPanel({
         {summary.data_rows} rows · {summary.new_rows} new · {summary.duplicate_rows} already
         imported · {summary.error_rows} with errors
       </p>
+      {summary.warning_rows > 0 && (
+        <p className="notice">
+          {summary.warning_rows} description{summary.warning_rows === 1 ? ' starts' : 's start'}{' '}
+          like a spreadsheet formula (=, +, -, @). They are imported as plain text; be careful if
+          you copy them into a spreadsheet.
+        </p>
+      )}
       {stale && <p className="notice">The mapping changed. Preview again before importing.</p>}
 
       {grouped.length > 0 && (
@@ -539,7 +546,12 @@ function PreviewPanel({
                 <tr key={r.line}>
                   <td>{r.line}</td>
                   <td>{r.posted_on}</td>
-                  <td>{r.description}</td>
+                  <td>
+                    {r.description}
+                    {r.warnings.includes('formula_like_description') && (
+                      <span className="muted"> (starts like a formula)</span>
+                    )}
+                  </td>
                   <td className={r.amount_minor < 0 ? 'numeric outflow' : 'numeric'}>
                     {formatAmount(r.amount_minor, r.amount, currency)}
                   </td>

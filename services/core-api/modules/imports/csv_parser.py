@@ -44,6 +44,12 @@ DECIMAL_SEPARATORS = (".", ",")
 # recognised as duplicates. Only change it together with a migration plan.
 ROW_HASH_VERSION = "ledgerlens-import-v1"
 
+# A spreadsheet evaluates a cell starting with one of these as a formula
+# ("CSV injection": `=HYPERLINK(...)`, `=cmd|...`, `@SUM(...)`). Statement text
+# is kept as the bank wrote it — the ledger is not a spreadsheet — but previews
+# flag it, and anything written back out to CSV goes through `spreadsheet_safe`.
+FORMULA_PREFIXES = frozenset("=+-@\t\r")
+
 _CURRENCY_SYMBOLS = "€$£¥"
 _CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
 _SPACES = re.compile(r"\s+")
@@ -113,6 +119,10 @@ class ParsedRow:
     posted_on: date
     description: str
     amount_minor: int
+
+    @property
+    def warnings(self) -> tuple[str, ...]:
+        return ("formula_like_description",) if looks_like_formula(self.description) else ()
 
 
 @dataclass(frozen=True)
@@ -237,6 +247,25 @@ def _column_labels(first: list[str], has_header: bool) -> list[str]:
     if has_header:
         return [cell.strip() or f"Column {i + 1}" for i, cell in enumerate(first)]
     return [f"Column {i + 1}" for i in range(len(first))]
+
+
+def looks_like_formula(text: str) -> bool:
+    """True when a spreadsheet would treat the cell as a formula.
+
+    Leading whitespace is ignored because some spreadsheet imports trim it.
+    """
+    stripped = text.lstrip(" \u00a0")
+    return bool(stripped) and stripped[0] in FORMULA_PREFIXES
+
+
+def spreadsheet_safe(text: str) -> str:
+    """Cell text that a spreadsheet shows literally instead of evaluating.
+
+    Prefixes formula-like text with an apostrophe (the OWASP recommendation);
+    other text is returned unchanged. Use for every user- or bank-supplied
+    value written to a CSV that people open in a spreadsheet.
+    """
+    return f"'{text}" if looks_like_formula(text) else text
 
 
 def normalize_description(raw: str) -> str:

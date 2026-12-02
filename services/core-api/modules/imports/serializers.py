@@ -78,6 +78,7 @@ def preview_payload(batch: ImportBatch, preview) -> dict:
             "amount_minor": row.amount_minor,
             "amount": decimal_string(row.amount_minor, currency),
             "duplicate": row_hash in preview.duplicates,
+            "warnings": list(row.warnings),
         }
         for row, row_hash in zip(preview.rows, preview.hashes, strict=True)
     ]
@@ -91,6 +92,7 @@ def preview_payload(batch: ImportBatch, preview) -> dict:
             "new_rows": len(preview.rows) - len(preview.duplicates),
             "duplicate_rows": len(preview.duplicates),
             "error_rows": len(error_lines),
+            "warning_rows": sum(1 for row in preview.rows if row.warnings),
             "can_commit": not error_lines,
         },
         "rows": rows[:PREVIEW_ROW_LIMIT],

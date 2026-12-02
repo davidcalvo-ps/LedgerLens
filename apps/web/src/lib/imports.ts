@@ -75,6 +75,7 @@ export interface PreviewRow {
   amount_minor: number;
   amount: string;
   duplicate: boolean;
+  warnings: string[];
 }
 
 export interface RowError {
@@ -94,6 +95,7 @@ export interface Preview {
     new_rows: number;
     duplicate_rows: number;
     error_rows: number;
+    warning_rows: number;
     can_commit: boolean;
   };
   rows: PreviewRow[];

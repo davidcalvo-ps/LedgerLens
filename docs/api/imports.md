@@ -64,8 +64,8 @@ Storage backends (`IMPORT_OBJECT_STORE`): `filesystem` (default; root from
 ## Preview
 
 Returns `summary` (`data_rows`, `valid_rows`, `new_rows`, `duplicate_rows`,
-`error_rows`, `can_commit`), the first 50 parsed `rows` (each with
-`duplicate`), and up to 200 `errors`:
+`error_rows`, `warning_rows`, `can_commit`), the first 50 parsed `rows` (each
+with `duplicate` and `warnings`), and up to 200 `errors`:
 
 ```json
 {"line": 5, "field": "date", "code": "invalid_date", "message": "Not a YYYY-MM-DD date.", "value": "2026-11-31"}
@@ -75,6 +75,23 @@ Returns `summary` (`data_rows`, `valid_rows`, `new_rows`, `duplicate_rows`,
 spanning lines reports the line its record starts on. The mapping is saved on
 the batch. To fix errors, change the mapping and preview again, or correct the
 file and upload it as a new batch.
+
+## Formula-like text
+
+A description starting with `=`, `+`, `-` or `@` (after leading spaces) would
+run as a formula if someone opened it in a spreadsheet — for example
+`=HYPERLINK("https://…","Refund")` or `=cmd|' /C calc'!A0`. Such rows import
+normally and the description is stored exactly as the bank wrote it, but the
+preview marks them with the warning `formula_like_description` (counted in
+`summary.warning_rows`; warnings never block a commit). The API returns text
+as JSON strings and the web app renders it as text, so nothing is evaluated
+there. Any future CSV export must pass cells through
+`modules.imports.csv_parser.spreadsheet_safe`, which prefixes formula-like text
+with an apostrophe.
+
+Uploaded file names are reduced to `[\w .()-]` (other characters become `_`,
+directories are dropped) and are only shown, never used as a storage path —
+objects are stored under the file's SHA-256.
 
 ## Duplicates
 
