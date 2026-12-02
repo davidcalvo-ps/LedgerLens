@@ -278,3 +278,71 @@ body {
     gap: 0.25rem;
   }
 }
+
+.toolbar {
+  display: flex;
+  gap: 1rem;
+  align-items: end;
+  margin-bottom: 0.75rem;
+}
+
+.toolbar label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.ledger {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border: 1px solid var(--border);
+}
+
+.ledger[aria-busy='true'] tbody {
+  opacity: 0.55;
+}
+
+.ledger th,
+.ledger td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.ledger .numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ledger .outflow {
+  color: #a3361f;
+}
+
+.sort-button {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sort-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.muted,
+.empty-row {
+  color: var(--muted);
+}
+
+.pager {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  margin-top: 0.75rem;
+}

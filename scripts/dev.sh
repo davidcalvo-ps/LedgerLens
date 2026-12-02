@@ -3,7 +3,8 @@
 #
 #   scripts/dev.sh up      create .env if missing, build and start the whole stack, wait for health
 #   scripts/dev.sh web     install web dependencies and run the React dev server
-#   scripts/dev.sh seed    create the two demo organizations and their users (idempotent)
+#   scripts/dev.sh seed    create the two demo organizations, their users and three months of
+#                          demo transactions (idempotent)
 #   scripts/dev.sh check   run lint and unit tests for the web app and both Python services
 #   scripts/dev.sh down    stop the stack (data volumes are kept)
 #   scripts/dev.sh reset   delete the local PostgreSQL and Redis volumes (asks first)
@@ -84,6 +85,7 @@ cmd_seed() {
   need docker "Docker with the Compose plugin"
   ensure_env
   compose exec -T core-api python manage.py seed_demo_orgs
+  compose exec -T core-api python manage.py seed_demo_ledger
   echo "Demo password: LEDGERLENS_DEMO_PASSWORD in .env"
 }
 

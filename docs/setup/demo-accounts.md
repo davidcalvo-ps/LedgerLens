@@ -20,6 +20,10 @@ accounts with a known password on a shared server. All demo users share one pass
 docker compose exec core-api python manage.py seed_demo_orgs --password 'your-own-pass-phrase'
 ```
 
+`seed` also loads three months (Sep–Nov 2026) of invented bank transactions into both
+organizations, with fixed closing balances; see
+[ledger invariants and the demo ledger](../ledger/invariants.md#demo-ledger).
+
 The command prints emails masked (`l***@lumen.example`) because its output tends to end
 up in CI logs and screenshots; the full list is below.
 
