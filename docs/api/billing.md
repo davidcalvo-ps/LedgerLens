@@ -93,6 +93,16 @@ relative to `as_of`, and receivable/payable/net totals per currency, per day
 and for the whole window. Drafts and void documents are not part of the cash
 plan.
 
+## Web views
+
+`/invoices` in the web app lists invoices or bills (`?tab=bills`), filtered by status
+(`?status=sent,part_paid`) and paged; `?doc=<id>` opens a document with its lines,
+payments and history. Owners and accountants get the actions the current status allows
+(the same table as above) plus draft forms; analysts read only. Typed amounts are parsed
+from the string into minor units only to show a running total — the API checks them
+again. A payment keeps its `Idempotency-Key` across retries until it succeeds, and a
+`409 stale_version` (or a state conflict) offers to reload the document.
+
 ## Refusal format
 
 ```json
