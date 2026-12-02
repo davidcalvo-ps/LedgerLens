@@ -63,7 +63,9 @@ async function csrfToken(): Promise<string> {
 
 export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+  /** JSON-encoded, except `FormData`, which is sent as multipart as-is. */
   body?: unknown;
+  headers?: Record<string, string>;
   signal?: AbortSignal;
   /** Do not broadcast a 401 (used by sign-in, where 401 is not "expired"). */
   quietUnauthorized?: boolean;
@@ -71,15 +73,22 @@ export interface RequestOptions {
 
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const method = options.method ?? 'GET';
-  const headers: Record<string, string> = { Accept: 'application/json' };
-  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+  const headers: Record<string, string> = { ...options.headers, Accept: 'application/json' };
+  const multipart = options.body instanceof FormData;
+  // The browser sets the multipart Content-Type itself, boundary included.
+  if (options.body !== undefined && !multipart) headers['Content-Type'] = 'application/json';
   if (!SAFE_METHODS.has(method)) headers['X-CSRFToken'] = await csrfToken();
 
   const response = await fetch(`${API_ROOT}${path}`, {
     method,
     headers,
     credentials: 'same-origin',
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    body:
+      options.body === undefined
+        ? undefined
+        : multipart
+          ? (options.body as FormData)
+          : JSON.stringify(options.body),
     signal: options.signal,
   });
 

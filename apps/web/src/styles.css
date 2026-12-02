@@ -346,3 +346,44 @@ body {
   align-items: center;
   margin-top: 0.75rem;
 }
+
+.panel {
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+}
+
+.panel .ledger {
+  margin-bottom: 1rem;
+}
+
+.toolbar {
+  flex-wrap: wrap;
+}
+
+fieldset.toolbar {
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+}
+
+.toolbar label.checkbox {
+  flex-direction: row;
+  align-items: center;
+}
+
+.hint {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

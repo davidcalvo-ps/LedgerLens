@@ -50,6 +50,14 @@ MATRIX = [
         {"name": "Matrix category", "kind": "expense"},
         {"owner": 201, "accountant": 201, "analyst": 403},
     ),
+    # Statement imports are bookkeeping work: analysts cannot see or upload them.
+    ("get", "/api/v1/orgs/{org}/imports", None, {"owner": 200, "accountant": 200, "analyst": 403}),
+    (
+        "post",
+        "/api/v1/orgs/{org}/imports",
+        {},
+        {"owner": 415, "accountant": 415, "analyst": 403},
+    ),
     # Ledger history is append-only: no edits or deletes through these lists.
     *[
         (
