@@ -476,3 +476,75 @@ fieldset.toolbar {
   font-size: 0.875rem;
   color: var(--muted);
 }
+
+/* Scenarios: slider panel and cash-runway chart */
+.scenario-workbench {
+  display: grid;
+  gap: 1rem;
+}
+
+.scenario-panel input[type='range'] {
+  width: 100%;
+}
+
+.runway-chart {
+  width: 100%;
+  height: auto;
+  max-height: 320px;
+}
+
+.runway-base,
+.runway-scenario {
+  fill: none;
+  stroke-width: 2;
+}
+
+.runway-base {
+  stroke: #8a94a6;
+}
+
+.runway-scenario {
+  stroke: #1f5fbf;
+}
+
+.runway-zero {
+  stroke: #c9ced6;
+}
+
+.runway-threshold {
+  stroke: #b3261e;
+  stroke-dasharray: 6 4;
+}
+
+.runway-low {
+  stroke: #1f5fbf;
+  stroke-dasharray: 2 3;
+}
+
+.runway-low-base {
+  stroke: #8a94a6;
+}
+
+.runway-axis {
+  font-size: 11px;
+  fill: #4a5568;
+}
+
+.swatch {
+  display: inline-block;
+  width: 1.2em;
+  height: 0.25em;
+  vertical-align: middle;
+}
+
+.swatch-base {
+  background: #8a94a6;
+}
+
+.swatch-scenario {
+  background: #1f5fbf;
+}
+
+.swatch-threshold {
+  background: #b3261e;
+}

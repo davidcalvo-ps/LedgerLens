@@ -107,3 +107,43 @@ replays unchanged:
 
 Changing any rule above means a new policy version, new fixtures, and keeping
 the old policy readable for existing snapshots.
+
+## Scenarios (policy `scenario-overlay-v1`)
+
+A scenario asks "what if" on top of one stored snapshot. It never edits the
+ledger, billing documents or the snapshot: it copies the snapshot's stored
+inputs, applies its changes to the copy and runs the same projection again,
+so base and scenario follow the same formula and can be compared day by day.
+
+| Change | Fields | Effect |
+|---|---|---|
+| `delay` | `target` (`receivables` / `payables`), `days` 1–92 | every open item of that kind in the forecast currency lands `days` later than in the base; overdue items move from the first projected day |
+| `delay_item` | `ref` (an item of the base), `days` 1–92 | one item moves by its own `days`; it replaces (never adds to) a `delay` of its kind |
+| `one_off` | `id`, `kind`, `amount` (decimal string), `date` after `as_of`, `label` | an extra inflow or cost on that day, ref `scenario:<id>` |
+
+Rules:
+
+* Days are calendar days. 31 January + 30 days is 2 March in 2027 and
+  1 March in 2028; 28 February 2028 + 1 day is the leap day.
+* A delayed item is an expectation, no longer flagged as overdue. Items
+  pushed past the horizon are counted in `beyond_horizon`.
+* Changes are a set (at most 50, no duplicates): their order does not
+  matter and `changes_sha256` is computed over the sorted list.
+* Errors are `422 invalid_changes` with `details.changes = [{index, code, message}]`.
+
+Endpoints (every member may preview and save — scenarios never touch the books):
+
+| Method | Path | Result |
+|---|---|---|
+| POST | `/orgs/<org>/forecasts/<id>/scenario-preview` | `{changes}` → comparison, nothing stored |
+| GET/POST | `/orgs/<org>/forecasts/<id>/scenarios` | list / create `{name, changes}` → 201 (409 `scenario_name_taken`, case-insensitive per snapshot) |
+| GET | `/orgs/<org>/scenarios/<id>` | current version + comparison |
+| GET/POST | `/orgs/<org>/scenarios/<id>/versions` | list / save `{base_version, changes}` → 201, 200 `unchanged` if equal to the current version, 409 `stale_version` + `current_version` if someone saved first |
+| GET | `/orgs/<org>/scenarios/<id>/versions/<n>` | one version + comparison |
+
+Versions are append-only (model guard + PostgreSQL trigger). Saving locks the
+scenario row, so of several saves made from the same `base_version` exactly one
+wins and the others get 409. The comparison lists base and scenario closing
+balances per day, the headline figures of both (closing, lowest balance and
+date, low-cash date, beyond horizon), the differences at the close and at the
+low point, and the day with the largest shortfall.
