@@ -1,0 +1,102 @@
+{
+  "name": "05-leap-day-jpy",
+  "description": "February 29 is a projected day like any other; JPY has no minor unit, so one yen is 1.",
+  "inputs": {
+    "policy": "cash-daily-v1",
+    "as_of": "2028-02-27",
+    "horizon_days": 4,
+    "currency": "JPY",
+    "low_cash_threshold_minor": 0,
+    "balances": [
+      {
+        "ref": "bank_account:tokyo",
+        "currency": "JPY",
+        "amount_minor": 1000000
+      }
+    ],
+    "items": [
+      {
+        "ref": "bill:a",
+        "kind": "payable",
+        "currency": "JPY",
+        "amount_minor": 1000000,
+        "due_date": "2028-02-29",
+        "label": ""
+      },
+      {
+        "ref": "invoice:b",
+        "kind": "receivable",
+        "currency": "JPY",
+        "amount_minor": 1,
+        "due_date": "2028-03-01",
+        "label": ""
+      },
+      {
+        "ref": "bill:c",
+        "kind": "payable",
+        "currency": "JPY",
+        "amount_minor": 2,
+        "due_date": "2028-03-02",
+        "label": ""
+      }
+    ],
+    "notes": []
+  },
+  "expected": {
+    "opening_minor": 1000000,
+    "closing_minor": -1,
+    "inflows_minor": 1,
+    "outflows_minor": 1000002,
+    "lowest_balance_minor": -1,
+    "lowest_balance_date": "2028-03-02",
+    "low_cash_date": "2028-03-02",
+    "overdue": {
+      "count": 0,
+      "inflows_minor": 0,
+      "outflows_minor": 0
+    },
+    "beyond_horizon": {
+      "count": 0,
+      "inflows_minor": 0,
+      "outflows_minor": 0
+    },
+    "excluded_refs": [],
+    "days": [
+      [
+        "2028-02-28",
+        0,
+        0,
+        1000000
+      ],
+      [
+        "2028-02-29",
+        0,
+        1000000,
+        0
+      ],
+      [
+        "2028-03-01",
+        1,
+        0,
+        1
+      ],
+      [
+        "2028-03-02",
+        0,
+        2,
+        -1
+      ]
+    ],
+    "items_by_day": {
+      "2028-02-29": [
+        "bill:a"
+      ],
+      "2028-03-01": [
+        "invoice:b"
+      ],
+      "2028-03-02": [
+        "bill:c"
+      ]
+    }
+  }
+}

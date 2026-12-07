@@ -1,0 +1,125 @@
+{
+  "name": "02-overdue-and-beyond-horizon",
+  "description": "Items due on or before as_of land on the first projected day; the last day is included; later items are only counted.",
+  "inputs": {
+    "policy": "cash-daily-v1",
+    "as_of": "2026-12-07",
+    "horizon_days": 5,
+    "currency": "EUR",
+    "low_cash_threshold_minor": 0,
+    "balances": [
+      {
+        "ref": "bank_account:operating",
+        "currency": "EUR",
+        "amount_minor": 100000
+      }
+    ],
+    "items": [
+      {
+        "ref": "invoice:A",
+        "kind": "receivable",
+        "currency": "EUR",
+        "amount_minor": 30000,
+        "due_date": "2026-11-30",
+        "label": "INV-00001"
+      },
+      {
+        "ref": "bill:B",
+        "kind": "payable",
+        "currency": "EUR",
+        "amount_minor": 20000,
+        "due_date": "2026-12-07",
+        "label": "Rent"
+      },
+      {
+        "ref": "bill:C",
+        "kind": "payable",
+        "currency": "EUR",
+        "amount_minor": 50000,
+        "due_date": "2026-12-10",
+        "label": "Payroll"
+      },
+      {
+        "ref": "invoice:D",
+        "kind": "receivable",
+        "currency": "EUR",
+        "amount_minor": 12345,
+        "due_date": "2026-12-12",
+        "label": "INV-00002"
+      },
+      {
+        "ref": "bill:E",
+        "kind": "payable",
+        "currency": "EUR",
+        "amount_minor": 99999,
+        "due_date": "2026-12-13",
+        "label": "Insurance"
+      }
+    ],
+    "notes": []
+  },
+  "expected": {
+    "opening_minor": 100000,
+    "closing_minor": 72345,
+    "inflows_minor": 42345,
+    "outflows_minor": 70000,
+    "lowest_balance_minor": 60000,
+    "lowest_balance_date": "2026-12-10",
+    "low_cash_date": null,
+    "overdue": {
+      "count": 2,
+      "inflows_minor": 30000,
+      "outflows_minor": 20000
+    },
+    "beyond_horizon": {
+      "count": 1,
+      "inflows_minor": 0,
+      "outflows_minor": 99999
+    },
+    "excluded_refs": [],
+    "days": [
+      [
+        "2026-12-08",
+        30000,
+        20000,
+        110000
+      ],
+      [
+        "2026-12-09",
+        0,
+        0,
+        110000
+      ],
+      [
+        "2026-12-10",
+        0,
+        50000,
+        60000
+      ],
+      [
+        "2026-12-11",
+        0,
+        0,
+        60000
+      ],
+      [
+        "2026-12-12",
+        12345,
+        0,
+        72345
+      ]
+    ],
+    "items_by_day": {
+      "2026-12-08": [
+        "invoice:A",
+        "bill:B"
+      ],
+      "2026-12-10": [
+        "bill:C"
+      ],
+      "2026-12-12": [
+        "invoice:D"
+      ]
+    }
+  }
+}

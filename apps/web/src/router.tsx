@@ -5,6 +5,7 @@ import { Billing } from './pages/Billing';
 import { Dashboard } from './pages/Dashboard';
 import { Imports } from './pages/Imports';
 import { NotFound } from './pages/NotFound';
+import { Scenarios } from './pages/Scenarios';
 import { SectionPage } from './pages/SectionPage';
 import { SignIn } from './pages/SignIn';
 import { Transactions } from './pages/Transactions';
@@ -23,8 +24,9 @@ export const router = createBrowserRouter([
           { path: 'transactions', element: <Transactions /> },
           { path: 'imports', element: <Imports /> },
           { path: 'invoices', element: <Billing /> },
+          { path: 'scenarios', element: <Scenarios /> },
           ...routes
-            .filter((r) => !['dashboard', 'transactions', 'imports', 'invoices'].includes(r.id))
+            .filter((r) => !['dashboard', 'transactions', 'imports', 'invoices', 'scenarios'].includes(r.id))
             .map((r) => ({ path: r.path.slice(1), element: <SectionPage route={r} /> })),
           { path: '*', element: <NotFound /> },
         ],
