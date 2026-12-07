@@ -1,0 +1,90 @@
+{
+  "name": "06-tied-low-point",
+  "description": "With no bank accounts opening cash is zero; when the low point repeats, the earliest date is reported.",
+  "inputs": {
+    "policy": "cash-daily-v1",
+    "as_of": "2026-06-30",
+    "horizon_days": 3,
+    "currency": "EUR",
+    "low_cash_threshold_minor": 0,
+    "balances": [],
+    "items": [
+      {
+        "ref": "bill:x",
+        "kind": "payable",
+        "currency": "EUR",
+        "amount_minor": 100,
+        "due_date": "2026-07-01",
+        "label": ""
+      },
+      {
+        "ref": "invoice:y",
+        "kind": "receivable",
+        "currency": "EUR",
+        "amount_minor": 100,
+        "due_date": "2026-07-02",
+        "label": ""
+      },
+      {
+        "ref": "bill:z",
+        "kind": "payable",
+        "currency": "EUR",
+        "amount_minor": 100,
+        "due_date": "2026-07-03",
+        "label": ""
+      }
+    ],
+    "notes": []
+  },
+  "expected": {
+    "opening_minor": 0,
+    "closing_minor": -100,
+    "inflows_minor": 100,
+    "outflows_minor": 200,
+    "lowest_balance_minor": -100,
+    "lowest_balance_date": "2026-07-01",
+    "low_cash_date": "2026-07-01",
+    "overdue": {
+      "count": 0,
+      "inflows_minor": 0,
+      "outflows_minor": 0
+    },
+    "beyond_horizon": {
+      "count": 0,
+      "inflows_minor": 0,
+      "outflows_minor": 0
+    },
+    "excluded_refs": [],
+    "days": [
+      [
+        "2026-07-01",
+        0,
+        100,
+        -100
+      ],
+      [
+        "2026-07-02",
+        100,
+        0,
+        0
+      ],
+      [
+        "2026-07-03",
+        0,
+        100,
+        -100
+      ]
+    ],
+    "items_by_day": {
+      "2026-07-01": [
+        "bill:x"
+      ],
+      "2026-07-02": [
+        "invoice:y"
+      ],
+      "2026-07-03": [
+        "bill:z"
+      ]
+    }
+  }
+}

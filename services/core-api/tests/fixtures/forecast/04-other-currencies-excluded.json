@@ -1,0 +1,95 @@
+{
+  "name": "04-other-currencies-excluded",
+  "description": "USD balances and items are listed as excluded and never added to a EUR forecast; reaching exactly the threshold is not low cash.",
+  "inputs": {
+    "policy": "cash-daily-v1",
+    "as_of": "2026-12-07",
+    "horizon_days": 2,
+    "currency": "EUR",
+    "low_cash_threshold_minor": 0,
+    "balances": [
+      {
+        "ref": "bank_account:eur",
+        "currency": "EUR",
+        "amount_minor": 50000
+      },
+      {
+        "ref": "bank_account:usd",
+        "currency": "USD",
+        "amount_minor": 999999
+      }
+    ],
+    "items": [
+      {
+        "ref": "invoice:usd",
+        "kind": "receivable",
+        "currency": "USD",
+        "amount_minor": 10000,
+        "due_date": "2026-12-08",
+        "label": ""
+      },
+      {
+        "ref": "invoice:eur",
+        "kind": "receivable",
+        "currency": "EUR",
+        "amount_minor": 20000,
+        "due_date": "2026-12-08",
+        "label": ""
+      },
+      {
+        "ref": "bill:eur",
+        "kind": "payable",
+        "currency": "EUR",
+        "amount_minor": 70000,
+        "due_date": "2026-12-09",
+        "label": ""
+      }
+    ],
+    "notes": []
+  },
+  "expected": {
+    "opening_minor": 50000,
+    "closing_minor": 0,
+    "inflows_minor": 20000,
+    "outflows_minor": 70000,
+    "lowest_balance_minor": 0,
+    "lowest_balance_date": "2026-12-09",
+    "low_cash_date": null,
+    "overdue": {
+      "count": 0,
+      "inflows_minor": 0,
+      "outflows_minor": 0
+    },
+    "beyond_horizon": {
+      "count": 0,
+      "inflows_minor": 0,
+      "outflows_minor": 0
+    },
+    "excluded_refs": [
+      "bank_account:usd",
+      "invoice:usd"
+    ],
+    "days": [
+      [
+        "2026-12-08",
+        20000,
+        0,
+        70000
+      ],
+      [
+        "2026-12-09",
+        0,
+        70000,
+        0
+      ]
+    ],
+    "items_by_day": {
+      "2026-12-08": [
+        "invoice:eur"
+      ],
+      "2026-12-09": [
+        "bill:eur"
+      ]
+    }
+  }
+}

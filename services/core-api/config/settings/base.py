@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     "modules.ledger",
     "modules.imports",
     "modules.billing",
+    "modules.forecast",
 ]
 
 MIDDLEWARE = [
