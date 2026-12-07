@@ -29,9 +29,8 @@ from django.utils import timezone
 from modules.accounts.models import Organization
 from modules.billing.models import Bill, Invoice
 from modules.billing.states import BillStatus, InvoiceStatus
-from modules.ledger.models import BankAccount, Transaction
+from modules.ledger.models import BankAccount, JournalLine, Transaction
 from modules.ledger.money import MoneyError
-from modules.ledger.services import bank_account_balance
 
 from . import engine, scenarios
 from .models import ForecastSnapshot, Scenario, ScenarioVersion
@@ -54,6 +53,28 @@ def _outstanding(queryset, as_of: date):
     return queryset.annotate(paid_by_as_of=paid).order_by("id")
 
 
+def posted_balances(organization: Organization, as_of: date) -> dict:
+    """Posted balance per bank account id, in one grouped query.
+
+    Same figures as `ledger.services.bank_account_balance(account, as_of=…)`
+    (debits minus credits of the account's lines dated on or before `as_of`),
+    but one scan for the whole organization instead of one query per account;
+    see the benchmark in `docs/forecast/cash-projection.md`. Accounts without
+    lines are missing from the dict.
+    """
+    rows = (
+        JournalLine.objects.filter(
+            bank_account__isnull=False,
+            entry__organization=organization,
+            entry__entry_date__lte=as_of,
+        )
+        .values("bank_account")
+        .annotate(debits=Sum("debit_minor"), credits=Sum("credit_minor"))
+        .order_by()
+    )
+    return {row["bank_account"]: row["debits"] - row["credits"] for row in rows}
+
+
 def collect_inputs(
     organization: Organization,
     *,
@@ -64,8 +85,9 @@ def collect_inputs(
 ) -> engine.ForecastInputs:
     balances: list[engine.OpeningBalance] = []
     notes: list[dict] = []
+    posted = posted_balances(organization, as_of)
     for account in BankAccount.objects.filter(organization=organization).order_by("id"):
-        balance = bank_account_balance(account, as_of=as_of).amount_minor
+        balance = posted.get(account.id, 0)
         if account.is_archived:
             if balance:
                 notes.append(

@@ -11,5 +11,5 @@
 - [Statement imports API](api/imports.md)
 - [Invoices and bills API](api/billing.md)
 - [Ledger invariants, ER diagram and demo ledger](ledger/invariants.md)
-- [Daily cash projection and forecast snapshots](forecast/cash-projection.md)
-- Progress: [week 01](progress/week-01.md), [week 02](progress/week-02.md), [week 03](progress/week-03.md), [week 04](progress/week-04.md)
+- [Daily cash projection, scenarios, benchmark and known limits](forecast/cash-projection.md)
+- Progress: [week 01](progress/week-01.md), [week 02](progress/week-02.md), [week 03](progress/week-03.md), [week 04](progress/week-04.md), [week 05](progress/week-05.md)

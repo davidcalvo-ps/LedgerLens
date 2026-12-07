@@ -24,6 +24,50 @@ closing(d)     = closing(d − 1) + inflows(d) − outflows(d)     for d = D+1 �
   balance is *below* the threshold (default `0.00`). Reaching the threshold
   exactly is not low cash. No such day → `null`.
 
+## Worked example
+
+A EUR forecast as of 2026-12-07 over 7 days, threshold 0.00 (the same inputs
+are rebuilt in `tests/test_forecast_docs.py`, which fails if this section and
+the engine disagree):
+
+| Fact | Amount | Due | Treated as |
+|---|---|---|---|
+| Operating account | 12,000.00 | — | opening cash |
+| Card account | −1,500.00 | — | opening cash |
+| USD account | 5,000.00 USD | — | excluded (`other_currency`) |
+| INV-00007 | 2,000.00 in | 2026-12-03 | overdue → 2026-12-08 |
+| Rent | 3,500.00 out | 2026-12-09 | on its due date |
+| Payroll | 9,800.00 out | 2026-12-11 | on its due date |
+| INV-00009 | 4,200.00 in | 2026-12-12 | on its due date |
+| VAT | 7,900.00 out | 2026-12-20 | after the horizon, counted only |
+| INV-00010 | 1,000.00 USD in | 2026-12-10 | excluded (`other_currency`) |
+
+`opening = 12,000.00 − 1,500.00 = 10,500.00`. The second column of closing
+balances is a scenario with `{"type": "delay", "target": "receivables", "days": 18}`:
+the overdue INV-00007 moves from 2026-12-08 to 2026-12-26 and INV-00009 from
+2026-12-12 to 2026-12-30, both past the horizon.
+
+<!-- worked-example:start -->
+| Date | In | Out | Base closing | Scenario closing | Difference |
+|---|---|---|---|---|---|
+| 2026-12-07 | | | 10,500.00 | 10,500.00 | 0.00 |
+| 2026-12-08 | 2,000.00 | | 12,500.00 | 10,500.00 | -2,000.00 |
+| 2026-12-09 | | 3,500.00 | 9,000.00 | 7,000.00 | -2,000.00 |
+| 2026-12-10 | | | 9,000.00 | 7,000.00 | -2,000.00 |
+| 2026-12-11 | | 9,800.00 | -800.00 | -2,800.00 | -2,000.00 |
+| 2026-12-12 | 4,200.00 | | 3,400.00 | -2,800.00 | -6,200.00 |
+| 2026-12-13 | | | 3,400.00 | -2,800.00 | -6,200.00 |
+| 2026-12-14 | | | 3,400.00 | -2,800.00 | -6,200.00 |
+<!-- worked-example:end -->
+
+* Base: lowest balance −800.00 on 2026-12-11, which is also the low-cash date;
+  closing 3,400.00; one payable (7,900.00) beyond the horizon; one overdue
+  receivable (2,000.00).
+* Scenario: low-cash date unchanged (2026-12-11) but the low point deepens to
+  −2,800.00 and never recovers inside the horizon; the largest shortfall is
+  −6,200.00 on 2026-12-12; beyond the horizon: 3 items, 6,200.00 in and
+  7,900.00 out.
+
 ## Assumption policy
 
 | Fact | Rule |
@@ -147,3 +191,88 @@ wins and the others get 409. The comparison lists base and scenario closing
 balances per day, the headline figures of both (closing, lowest balance and
 date, low-cash date, beyond horizon), the differences at the close and at the
 low point, and the day with the largest shortfall.
+
+## On screen
+
+![Scenarios page with numbered callouts](images/scenario-annotated.png)
+
+The `/scenarios` page for the Lumen demo organization with a few demo invoices
+and bills, a 60-day base forecast and customers paying 18 days late:
+
+1. **Base forecast** — the stored snapshot the scenario starts from (version,
+   currency, `as_of`, horizon). *New forecast from today* stores a new
+   snapshot, or reuses the last one when nothing changed.
+2. **Scenario changes** — the two delay sliders (`delay` receivables /
+   payables) and one one-off cost. Every change is previewed at once; nothing
+   is stored until *Save scenario*.
+3. **Headline figures** — base → scenario for the low-cash date, lowest
+   balance, closing balance (with the difference), the largest shortfall and
+   what moved past the horizon.
+4. **Runway chart** — closing balance per day, base in grey and scenario in
+   blue, drawn as steps because cash changes only on due dates.
+5. **Legend** — the dashed red line is the low-cash threshold; vertical dotted
+   lines mark the low-cash dates. *Show daily table* lists the same numbers
+   for screen readers and copying.
+
+## Performance
+
+`python manage.py bench_forecast` seeds a synthetic organization
+(`forecast-bench`, fixed random seed, DEBUG only) and times `collect_inputs` +
+`project` without storing a snapshot. `--explain N` prints
+`EXPLAIN (ANALYZE, BUFFERS)` for the N slowest statements on PostgreSQL.
+
+Measured 2026-12-07 on the development VPS (embedded PostgreSQL 17, default
+settings, warm cache), 100,000 bank transactions over two years (99,000 posted,
+1,000 unposted), 4 accounts, 1,000 invoices + 1,000 bills, 92-day horizon:
+
+| Version | SQL statements | Median | Max (7 runs) |
+|---|---|---|---|
+| One balance query per bank account | 8 | 173 ms | 213 ms |
+| One grouped balance query (current) | 5 | 119 ms | 166 ms |
+
+The engine itself takes about 5 ms; the rest is SQL and building 2,000 Django
+objects. The opening-cash query is the largest single cost (≈40–55 ms):
+
+```
+Finalize GroupAggregate                         (actual time=54.9..57.8 rows=4)
+  Group Key: journal_lines.bank_account_id
+  -> Parallel Hash Join                          (rows=49500 loops=2)
+       Hash Cond: (journal_lines.entry_id = journal_entries.id)
+       -> Parallel Seq Scan on journal_lines     Filter: bank_account_id IS NOT NULL
+       -> Parallel Hash
+            -> Parallel Seq Scan on journal_entries
+                 Filter: entry_date <= '2026-12-07' AND organization_id = '…'
+Execution Time: 57.8 ms
+```
+
+Indexes involved: `journal_entries (organization_id, entry_date)`,
+`journal_lines (bank_account_id)` and `journal_lines (entry_id)` (foreign keys),
+`invoices`/`bills (organization_id, status)` and `(organization_id, due_date)`,
+`transactions (organization_id, posted_on)`. In the benchmark database the
+bench organization owns every row, so PostgreSQL rightly prefers sequential
+scans; with many tenants the `(organization_id, entry_date)` index narrows the
+entries first. No new index was added: none of the plans showed a filter that
+an index would have saved, and the forecast reads whole account histories by
+design.
+
+## Known limits
+
+These are deliberate simplifications of `cash-daily-v1`, not bugs. Each one is
+visible in the result (`overdue`, `beyond_horizon`, `excluded`, `notes`) rather
+than hidden in a number.
+
+| Limit | Effect | Where it shows |
+|---|---|---|
+| Opening cash is the whole posted history | Every forecast sums all journal lines up to `as_of` (see Performance); there is no balance cache or period close yet | response time grows with history |
+| Due date = payment date | Customers who habitually pay late, early payment discounts and bank processing days are not modelled; weekends and holidays are not shifted | the scenario sliders are the way to test lateness |
+| Overdue items land on day 1 | An invoice 90 days late is assumed to be paid tomorrow, in full | `overdue: true` on the item, `overdue` totals |
+| Only invoices and bills | Recurring costs (payroll, rent, subscriptions) and expected sales without an invoice are missing unless entered as bills/invoices or scenario one-offs | horizon totals look better than reality the further out you go |
+| Unposted bank rows are left out | Imported statement lines waiting for review do not count as cash | `notes.unposted_transactions` with count and sum |
+| One currency per forecast | No FX conversion; a business holding EUR and USD sees two separate forecasts | `excluded` with `other_currency` |
+| Document status is read as it is now | Payments are replayed by `paid_on`, but a document voided or edited after `as_of` is read in its current state, so an old `as_of` is not a full time machine | — |
+| No uncertainty range | The series is a single deterministic path, not an interval; there is no calibration against past payment behaviour | — |
+| Horizon at most 92 days | Longer views need a different policy (recurring items, uncertainty) | 400 on `horizon_days` |
+| Scenarios move whole items | A delay moves an item's full outstanding amount; partial payments or instalment plans cannot be modelled yet | — |
+
+Changing any of these means a new policy version and new golden fixtures (see
+above); existing snapshots keep the policy they were computed with.
