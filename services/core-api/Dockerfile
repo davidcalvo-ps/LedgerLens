@@ -12,7 +12,8 @@ RUN pip install -r requirements-dev.txt
 
 COPY . .
 
-RUN useradd --create-home --uid 10001 app
+RUN useradd --create-home --uid 10001 app \
+    && mkdir -p /app/var/imports && chown -R app /app/var
 USER app
 
 EXPOSE 8000

@@ -105,6 +105,13 @@ MATRIX = [
         {},
         {"owner": 409, "accountant": 409, "analyst": 403},
     ),
+    # Background jobs: only bookkeepers queue them (400: no Idempotency-Key).
+    (
+        "post",
+        "/api/v1/orgs/{org}/jobs",
+        {"kind": "forecast_snapshot"},
+        {"owner": 400, "accountant": 400, "analyst": 403},
+    ),
     # Ledger history is append-only: no edits or deletes through these lists.
     *[
         (
