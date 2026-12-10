@@ -89,7 +89,7 @@ def check_answer(answer: object, payload: dict) -> list[CheckedSuggestion]:
 
     Raises `client.AiCallFailed` with `tenant_mismatch` or `model_output_invalid`.
     """
-    if not isinstance(answer, dict):
+    if not isinstance(answer, dict) or not isinstance(answer.get("organization_id"), str):
         raise client.AiCallFailed("model_output_invalid", ["bad_shape"])
     if answer.get("organization_id") != payload["organization_id"]:
         raise client.AiCallFailed("tenant_mismatch")
@@ -122,13 +122,18 @@ def check_answer(answer: object, payload: dict) -> list[CheckedSuggestion]:
             or not 0 <= confidence <= 1
         ):
             raise client.AiCallFailed("model_output_invalid", ["bad_confidence"])
-        if not isinstance(rationale, str):
+        low_confidence = item.get("low_confidence", False)
+        if not isinstance(rationale, str) or not isinstance(low_confidence, bool):
             raise client.AiCallFailed("model_output_invalid", ["bad_shape"])
+        if low_confidence:
+            # A pick the AI API itself marked as unsure is never offered for
+            # one-click approval: the reviewer chooses the category by hand.
+            category_id = None
         checked[txn_id] = CheckedSuggestion(
             transaction_id=txn_id,
             category_id=category_id,
             confidence_permille=round(confidence * 1000),
-            low_confidence=bool(item.get("low_confidence", False)),
+            low_confidence=low_confidence,
             rationale=rationale[:240],
         )
     if set(checked) != set(directions):

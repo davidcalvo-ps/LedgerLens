@@ -84,6 +84,28 @@ explain the direction, or gives a confidence outside 0–1. Picks below
 `low_confidence: true`. core-api repeats the tenant, allowlist and kind checks
 on the answer before storing anything.
 
+### When things go wrong
+
+core-api treats every failure the same way: a failed run with codes only, no
+suggestions, no change to any transaction, and a message telling the reviewer
+to categorize by hand. Transactions stay eligible for the next run.
+
+| What happened | core-api answers |
+|---|---|
+| AI API unreachable, timed out, connection reset | 503 `model_unavailable` |
+| AI API refuses the token (`unauthorized`) or has none | 503 `not_configured` |
+| AI API answers 5xx/other without a known code, or HTML | 503 `model_unavailable` |
+| Not JSON, wrong types, `low_confidence` not a boolean, other prompt version | 502 `model_output_invalid` |
+| Answer names another organization | 502 `tenant_mismatch` |
+| Answer names a transaction or category outside this request | 502 `model_output_invalid` (`unknown_transaction` / `unknown_category`) |
+
+Only the codes above are passed on; anything else upstream sends becomes
+`model_unavailable`, and `errors` keeps only short lowercase codes. Response
+bodies are never logged. A pick marked `low_confidence: true` is stored without
+a category even if the answer named one, so approving it needs the reviewer to
+choose (422 `category_required` otherwise). Covered by
+`services/core-api/tests/test_ai_failures.py`.
+
 ### Configuration
 
 | Variable | Service | Default |

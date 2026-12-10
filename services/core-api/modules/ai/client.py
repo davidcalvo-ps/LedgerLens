@@ -9,6 +9,7 @@ text.
 
 import json
 import logging
+import re
 import urllib.error
 import urllib.request
 from collections.abc import Callable
@@ -18,6 +19,15 @@ from django.conf import settings
 log = logging.getLogger("ledgerlens.ai.client")
 
 MAX_RESPONSE_BYTES = 1024 * 1024
+
+# Codes core-api passes on to its callers; anything else the AI API (or a proxy
+# in front of it) answers is reported as `model_unavailable`. A refused token is
+# a deployment problem, so it reads as `not_configured`.
+KNOWN_CODES = frozenset(
+    {"not_configured", "model_unavailable", "model_output_invalid", "tenant_mismatch"}
+)
+UPSTREAM_CODES = {**{c: c for c in KNOWN_CODES}, "unauthorized": "not_configured"}
+_ERROR_CODE = re.compile(r"[a-z][a-z0-9_]{0,39}")
 
 
 class AiCallFailed(Exception):
@@ -52,9 +62,13 @@ def http_transport(payload: dict, organization_id: str) -> dict:
         code, errors = "model_unavailable", []
         try:
             body = json.loads(exc.read(MAX_RESPONSE_BYTES))
-            code = str(body.get("code") or code)[:40]
-            errors = [str(e)[:40] for e in body.get("errors", [])][:20]
-        except (ValueError, AttributeError):
+            code = UPSTREAM_CODES.get(body.get("code"), code)
+            raw_errors = body.get("errors")
+            if code == "model_output_invalid" and isinstance(raw_errors, list):
+                errors = sorted(
+                    {e for e in raw_errors if isinstance(e, str) and _ERROR_CODE.fullmatch(e)}
+                )[:20]
+        except (ValueError, AttributeError, TypeError):
             pass
         log.warning("ai-api answered status=%s code=%s", exc.code, code)
         raise AiCallFailed(code, errors) from None
