@@ -101,7 +101,8 @@ logged as a warning with the error class).
 
 Compose starts a `worker` service (`celery -A config worker --beat`) from the
 core-api image; it shares the `import-files` volume with core-api so it can
-read uploaded statements. Outside Compose:
+read uploaded statements (staging uses the `database` import store instead, see
+[staging](../ops/staging.md)). Outside Compose:
 
 ```
 cd services/core-api

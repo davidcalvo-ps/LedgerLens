@@ -21,9 +21,13 @@ class Settings:
     min_confidence: float = 0.6
 
 
+class ConfigurationError(RuntimeError):
+    pass
+
+
 def load_settings() -> Settings:
     environment = os.environ.get("LEDGERLENS_ENV", "local")
-    return Settings(
+    settings = Settings(
         version=os.environ.get("LEDGERLENS_VERSION", "0.1.0"),
         environment=environment,
         docs_enabled=environment == "local",
@@ -31,3 +35,10 @@ def load_settings() -> Settings:
         ai_provider=os.environ.get("AI_PROVIDER", "mock"),
         min_confidence=float(os.environ.get("AI_MIN_CONFIDENCE", "0.6")),
     )
+    if environment != "local":
+        # Hosted environments refuse to start half-configured.
+        if len(settings.internal_token) < 32:
+            raise ConfigurationError("AI_API_INTERNAL_TOKEN must be at least 32 characters")
+        if settings.ai_provider not in {"mock", "off"}:
+            raise ConfigurationError("AI_PROVIDER must be mock or off")
+    return settings

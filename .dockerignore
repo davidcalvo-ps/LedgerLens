@@ -1,0 +1,11 @@
+# Build context for apps/web/Dockerfile (repo root).
+**/node_modules
+**/dist
+**/coverage
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+.git
+.env
+.env.*
+infra/terraform/**/.terraform

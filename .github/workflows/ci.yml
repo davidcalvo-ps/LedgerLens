@@ -123,3 +123,44 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate compose.yaml with the example environment
         run: docker compose --env-file .env.example config --quiet
+
+  staging-config:
+    name: Staging Terraform and images
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.13.4
+      - name: Terraform format
+        working-directory: infra/terraform
+        run: terraform fmt -check -recursive
+      # No backend and no cloud credentials: the tests plan against mocked providers.
+      - name: Terraform validate and test
+        working-directory: infra/terraform/staging
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate
+          terraform test
+      - name: Build staging images
+        run: |
+          docker build --build-arg REQUIREMENTS=requirements.txt -t ledgerlens-core-api services/core-api
+          docker build --build-arg REQUIREMENTS=requirements.txt -t ledgerlens-ai-api services/ai-api
+          docker build -f apps/web/Dockerfile -t ledgerlens-web .
+      - name: Staging settings pass Django's deploy checks inside the image
+        run: |
+          docker run --rm \
+            -e DJANGO_SETTINGS_MODULE=config.settings.staging \
+            -e DJANGO_SECRET_KEY="$(openssl rand -hex 32)" \
+            -e DJANGO_ALLOWED_HOSTS=staging.ledgerlens.example \
+            -e DJANGO_CSRF_TRUSTED_ORIGINS=https://staging.ledgerlens.example \
+            -e DATABASE_URL=postgresql://ledgerlens:unused@db.invalid/ledgerlens \
+            -e REDIS_URL=redis://redis.invalid:6379 \
+            ledgerlens-core-api python manage.py check --deploy --fail-level WARNING
+      - name: Web image serves the app and its health check
+        run: |
+          docker run -d --name web -p 8080:8080 -e CORE_API_URL=http://127.0.0.1:9 ledgerlens-web
+          for _ in $(seq 1 20); do curl -fsS http://127.0.0.1:8080/healthz && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8080/ | grep -q 'id="root"'
+          docker rm -f web

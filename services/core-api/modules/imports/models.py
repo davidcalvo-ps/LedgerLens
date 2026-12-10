@@ -102,3 +102,29 @@ class ImportBatch(models.Model):
 
     def __str__(self) -> str:
         return f"{self.original_filename} ({self.status})"
+
+
+class StoredObject(models.Model):
+    """An uploaded file kept in PostgreSQL (`IMPORT_OBJECT_STORE` backend `database`).
+
+    Used where the API and the worker share no disk (the staging services run
+    on separate machines). Keys are content-addressed, so a row is written once
+    and never changed; `sha256` lets every read check the bytes.
+    """
+
+    key = models.CharField(max_length=300, primary_key=True)
+    data = models.BinaryField()
+    sha256 = models.CharField(max_length=64)
+    size_bytes = models.PositiveIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "import_stored_objects"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(sha256__regex=r"^[0-9a-f]{64}$"), name="stored_object_sha256_hex"
+            ),
+            models.CheckConstraint(
+                condition=Q(size_bytes__lte=8 * 1024 * 1024), name="stored_object_size_limit"
+            ),
+        ]

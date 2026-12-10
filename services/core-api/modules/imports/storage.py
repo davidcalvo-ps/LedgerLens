@@ -4,12 +4,15 @@ Uploads are content-addressed: the key embeds the organization and the
 SHA-256 of the bytes, so storing the same file twice is a no-op and a stored
 object can always be checked against the hash recorded on its import batch.
 
-Two backends ship today:
+Three backends ship today:
 
-* `FileSystemObjectStore` — a directory on local disk (development, Compose);
+* `FileSystemObjectStore` — a directory on local disk (development, Compose,
+  where core-api and the worker share a volume);
+* `DatabaseObjectStore` — rows in PostgreSQL (staging, where the API and the
+  worker run on separate machines with no shared disk);
 * `InMemoryObjectStore` — a dict, for tests.
 
-Both implement the same three calls, so an S3-compatible store can be added
+All implement the same three calls, so an S3-compatible store can be added
 later without touching the import service. Pick one with the
 `IMPORT_OBJECT_STORE` setting (`{"BACKEND": "filesystem", "ROOT": ...}`).
 """
@@ -124,6 +127,48 @@ class FileSystemObjectStore:
         return self._path(key).is_file()
 
 
+class DatabaseObjectStore:
+    """Objects as rows of `import_stored_objects`.
+
+    A key is written once: a second `put` of the same key is a no-op when the
+    bytes match (content-addressed keys) and an error otherwise. Every `get`
+    re-hashes the bytes, so a damaged row is reported instead of imported.
+    """
+
+    def put(self, key: str, data: bytes) -> None:
+        from django.db import IntegrityError, transaction
+
+        from .models import StoredObject
+
+        key = check_key(key)
+        digest = sha256_hex(data)
+        try:
+            with transaction.atomic():
+                StoredObject.objects.create(
+                    key=key, data=bytes(data), sha256=digest, size_bytes=len(data)
+                )
+        except IntegrityError:
+            existing = StoredObject.objects.filter(key=key).values_list("sha256", flat=True).first()
+            if existing != digest:
+                raise ObjectStoreError(f"object {key!r} already holds other content") from None
+
+    def get(self, key: str) -> bytes:
+        from .models import StoredObject
+
+        row = StoredObject.objects.filter(key=check_key(key)).values_list("data", "sha256").first()
+        if row is None:
+            raise ObjectNotFound(key)
+        data = bytes(row[0])
+        if sha256_hex(data) != row[1]:
+            raise ObjectStoreError(f"object {key!r} failed its integrity check")
+        return data
+
+    def exists(self, key: str) -> bool:
+        from .models import StoredObject
+
+        return StoredObject.objects.filter(key=check_key(key)).exists()
+
+
 _store: ObjectStore | None = None
 _store_lock = threading.Lock()
 
@@ -137,6 +182,8 @@ def get_object_store() -> ObjectStore:
             backend = config.get("BACKEND")
             if backend == "filesystem":
                 _store = FileSystemObjectStore(config["ROOT"])
+            elif backend == "database":
+                _store = DatabaseObjectStore()
             elif backend == "memory":
                 _store = InMemoryObjectStore()
             else:
