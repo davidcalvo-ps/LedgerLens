@@ -92,6 +92,19 @@ MATRIX = [
         {},
         {"owner": 403, "accountant": 403, "analyst": 403},
     ),
+    # AI suggestions: everyone reads; only bookkeepers ask for them (409: nothing to send).
+    (
+        "get",
+        "/api/v1/orgs/{org}/category-suggestions",
+        None,
+        {"owner": 200, "accountant": 200, "analyst": 200},
+    ),
+    (
+        "post",
+        "/api/v1/orgs/{org}/categorization-runs",
+        {},
+        {"owner": 409, "accountant": 409, "analyst": 403},
+    ),
     # Ledger history is append-only: no edits or deletes through these lists.
     *[
         (

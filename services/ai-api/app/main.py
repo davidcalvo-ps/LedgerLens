@@ -1,10 +1,13 @@
 from fastapi import FastAPI
 
+from app.categorization.provider import CategorizationProvider, provider_for
 from app.config import Settings, load_settings
-from app.routers import health
+from app.routers import categorization, health
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None, provider: CategorizationProvider | None = None
+) -> FastAPI:
     settings = settings or load_settings()
     app = FastAPI(
         title="LedgerLens AI API",
@@ -14,7 +17,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url="/openapi.json" if settings.docs_enabled else None,
     )
     app.state.settings = settings
+    app.state.provider = provider or provider_for(settings.ai_provider)
     app.include_router(health.router)
+    app.include_router(categorization.router)
     return app
 
 

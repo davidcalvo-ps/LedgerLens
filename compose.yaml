@@ -55,6 +55,7 @@ services:
       POSTGRES_PORT: "5432"
       REDIS_URL: redis://redis:6379/0
       AI_API_URL: http://ai-api:8100
+      AI_API_INTERNAL_TOKEN: ${AI_API_INTERNAL_TOKEN:?set AI_API_INTERNAL_TOKEN in .env}
     ports:
       - "127.0.0.1:${CORE_API_PORT:-8000}:8000"
     depends_on:
@@ -82,6 +83,8 @@ services:
     build: ./services/ai-api
     environment:
       LEDGERLENS_ENV: local
+      AI_API_INTERNAL_TOKEN: ${AI_API_INTERNAL_TOKEN:?set AI_API_INTERNAL_TOKEN in .env}
+      AI_PROVIDER: ${AI_PROVIDER:-mock}
     expose:
       - "8100"
     networks: [services]

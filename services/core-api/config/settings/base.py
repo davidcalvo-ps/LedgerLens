@@ -37,6 +37,7 @@ INSTALLED_APPS = [
     "modules.imports",
     "modules.billing",
     "modules.forecast",
+    "modules.ai",
 ]
 
 MIDDLEWARE = [
@@ -65,6 +66,12 @@ DATABASES = {
 }
 
 REDIS_URL = os.environ.get("REDIS_URL", "redis://127.0.0.1:6379/0")
+
+# Internal AI API (see `modules/ai/client.py`). Without a token, suggestion
+# requests answer 503 `not_configured`; the rest of the app is unaffected.
+AI_API_URL = os.environ.get("AI_API_URL", "http://127.0.0.1:8100")
+AI_API_INTERNAL_TOKEN = os.environ.get("AI_API_INTERNAL_TOKEN", "")
+AI_API_TIMEOUT_SECONDS = float(os.environ.get("AI_API_TIMEOUT_SECONDS", "10"))
 
 # Uploaded statement files (see `modules/imports/storage.py`). Local disk for
 # now; the directory is outside the source tree's tracked files (`var/`).

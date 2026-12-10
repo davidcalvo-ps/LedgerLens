@@ -31,9 +31,15 @@ ensure_env() {
     sed -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(random_hex 18)/" \
       -e "s/^DJANGO_SECRET_KEY=.*/DJANGO_SECRET_KEY=$(random_hex 32)/" \
       -e "s/^LEDGERLENS_DEMO_PASSWORD=.*/LEDGERLENS_DEMO_PASSWORD=demo-$(random_hex 8)/" \
+      -e "s/^AI_API_INTERNAL_TOKEN=.*/AI_API_INTERNAL_TOKEN=$(random_hex 32)/" \
       "$root/.env.example" >"$env_file"
     chmod 600 "$env_file"
-    echo "Created .env with random PostgreSQL, Django and demo-user secrets."
+    echo "Created .env with random PostgreSQL, Django, AI API and demo-user secrets."
+  fi
+  # .env files created before the AI API token existed.
+  if ! grep -q '^AI_API_INTERNAL_TOKEN=' "$env_file"; then
+    printf 'AI_API_INTERNAL_TOKEN=%s\nAI_PROVIDER=mock\n' "$(random_hex 32)" >>"$env_file"
+    echo "Added a random AI_API_INTERNAL_TOKEN to .env."
   fi
 }
 
