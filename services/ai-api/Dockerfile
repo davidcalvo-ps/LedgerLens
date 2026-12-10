@@ -7,8 +7,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+# Compose installs the dev tools too; staging images pass
+# --build-arg REQUIREMENTS=requirements.txt (runtime packages only).
+ARG REQUIREMENTS=requirements-dev.txt
 COPY requirements.txt requirements-dev.txt ./
-RUN pip install -r requirements-dev.txt
+RUN pip install -r ${REQUIREMENTS}
 
 COPY . .
 

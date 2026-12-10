@@ -84,7 +84,7 @@ flowchart LR
 | Week 3 | **Ledger & accounting primitives** — Add accounts, categories, transactions and balanced journal posting, add paginated ledger endpoints and React transactions table | ✅ Done |
 | Week 4 | **CSV import, reconciliation, bills & invoices** — Add CSV import batches with column mapping and replay protection, add invoices, bills, customers and vendors with state transitions, add invoice and bill views with status actions | ✅ Done |
 | Week 5 | **Forecast engine & scenarios** — Add deterministic daily cash projection, add scenario overlays for payment delays and one-off costs | ✅ Done |
-| Week 6 | **AI categorization, background jobs & staging** — Add categorization schema, provider interface and mock client, add idempotent Celery jobs for imports, categorization and forecasts, provision staging with managed PostgreSQL | Planned |
+| Week 6 | **AI categorization, background jobs & staging** — Add categorization schema, provider interface and mock client, add idempotent Celery jobs for imports, categorization and forecasts, provision staging with managed PostgreSQL | ✅ Done |
 | Week 7 | **Cited cash-flow briefings, reports & reliability** — Add facts envelope and structured briefing schemas, add monthly net cash and category trend APIs, add traces, metrics and SLO dashboard | Planned |
 | Week 8 | **Security hardening & release** — Review authorization on every endpoint and internal token audiences, run abuse tests for CSV uploads and prompt injection, freeze v1 scope and tag release candidate, deploy v1 demo with HTTPS and monitoring | Planned |
 
@@ -94,6 +94,7 @@ flowchart LR
 - [ADR 0001: modular monorepo and service boundaries](docs/adr/0001-modular-monorepo-and-service-boundaries.md)
 - [Getting started](docs/setup/getting-started.md) and [demo accounts](docs/setup/demo-accounts.md)
 - [Identity and tenancy threat model](docs/security/identity-threat-model.md)
+- [Staging environment](docs/ops/staging.md)
 - [Weekly progress](docs/progress/)
 
 ## Getting started

@@ -2,7 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from app.config import Settings, load_settings
+from app.config import ConfigurationError, Settings, load_settings
 from app.main import create_app
 from app.schemas.health import HealthResponse
 
@@ -54,8 +54,31 @@ def test_docs_are_disabled_outside_local() -> None:
 
 
 def test_settings_enable_docs_only_for_local(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AI_API_INTERNAL_TOKEN", "t" * 40)
     monkeypatch.setenv("LEDGERLENS_ENV", "production")
     assert load_settings().docs_enabled is False
 
     monkeypatch.setenv("LEDGERLENS_ENV", "local")
     assert load_settings().docs_enabled is True
+
+
+@pytest.mark.parametrize(
+    ("token", "provider"),
+    [("", "mock"), ("short-token", "mock"), ("t" * 40, "hosted"), ("t" * 40, "")],
+)
+def test_hosted_environments_refuse_unsafe_settings(
+    monkeypatch: pytest.MonkeyPatch, token: str, provider: str
+) -> None:
+    monkeypatch.setenv("LEDGERLENS_ENV", "staging")
+    monkeypatch.setenv("AI_API_INTERNAL_TOKEN", token)
+    monkeypatch.setenv("AI_PROVIDER", provider)
+    with pytest.raises(ConfigurationError):
+        load_settings()
+
+
+def test_staging_starts_with_the_model_switched_off(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LEDGERLENS_ENV", "staging")
+    monkeypatch.setenv("AI_API_INTERNAL_TOKEN", "t" * 40)
+    monkeypatch.setenv("AI_PROVIDER", "off")
+    settings = load_settings()
+    assert (settings.ai_provider, settings.docs_enabled) == ("off", False)

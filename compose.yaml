@@ -55,6 +55,9 @@ services:
       POSTGRES_PORT: "5432"
       REDIS_URL: redis://redis:6379/0
       AI_API_URL: http://ai-api:8100
+      AI_API_INTERNAL_TOKEN: ${AI_API_INTERNAL_TOKEN:?set AI_API_INTERNAL_TOKEN in .env}
+    volumes:
+      - import-files:/app/var/imports
     ports:
       - "127.0.0.1:${CORE_API_PORT:-8000}:8000"
     depends_on:
@@ -76,12 +79,41 @@ services:
       retries: 6
       start_period: 20s
 
+  # Celery worker + beat for background jobs (`modules/jobs`). Same image and
+  # settings as core-api; it reads the uploaded statements core-api stored.
+  worker:
+    build: ./services/core-api
+    command: >-
+      celery -A config worker --beat --schedule /tmp/celerybeat-schedule
+      --concurrency 2 --loglevel INFO
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.local
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY in .env}
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-true}
+      POSTGRES_DB: ${POSTGRES_DB:-ledgerlens}
+      POSTGRES_USER: ${POSTGRES_USER:-ledgerlens}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      REDIS_URL: redis://redis:6379/0
+      AI_API_URL: http://ai-api:8100
+      AI_API_INTERNAL_TOKEN: ${AI_API_INTERNAL_TOKEN:?set AI_API_INTERNAL_TOKEN in .env}
+      LEDGERLENS_JOBS_MAX_ATTEMPTS: ${LEDGERLENS_JOBS_MAX_ATTEMPTS:-3}
+    volumes:
+      - import-files:/app/var/imports
+    depends_on:
+      core-api:
+        condition: service_healthy
+    networks: [data, services]
+
   # Internal service: only core-api can reach it, and it has no route to the
   # database or Redis (see ADR 0001).
   ai-api:
     build: ./services/ai-api
     environment:
       LEDGERLENS_ENV: local
+      AI_API_INTERNAL_TOKEN: ${AI_API_INTERNAL_TOKEN:?set AI_API_INTERNAL_TOKEN in .env}
+      AI_PROVIDER: ${AI_PROVIDER:-mock}
     expose:
       - "8100"
     networks: [services]
@@ -103,3 +135,4 @@ networks:
 volumes:
   postgres-data:
   redis-data:
+  import-files:

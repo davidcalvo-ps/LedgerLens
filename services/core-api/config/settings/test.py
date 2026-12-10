@@ -19,3 +19,8 @@ IMPORT_OBJECT_STORE = {"BACKEND": "memory"}
 
 # Fast hashing keeps the auth tests quick; production uses scrypt.
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+
+# Jobs run inline when dispatched; tests drive retries and leases directly.
+CELERY_TASK_ALWAYS_EAGER = True
+CELERY_TASK_EAGER_PROPAGATES = True
+CELERY_BROKER_URL = "memory://"

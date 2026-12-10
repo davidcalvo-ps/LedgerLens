@@ -37,6 +37,8 @@ INSTALLED_APPS = [
     "modules.imports",
     "modules.billing",
     "modules.forecast",
+    "modules.ai",
+    "modules.jobs",
 ]
 
 MIDDLEWARE = [
@@ -65,6 +67,33 @@ DATABASES = {
 }
 
 REDIS_URL = os.environ.get("REDIS_URL", "redis://127.0.0.1:6379/0")
+
+# Internal AI API (see `modules/ai/client.py`). Without a token, suggestion
+# requests answer 503 `not_configured`; the rest of the app is unaffected.
+AI_API_URL = os.environ.get("AI_API_URL", "http://127.0.0.1:8100")
+AI_API_INTERNAL_TOKEN = os.environ.get("AI_API_INTERNAL_TOKEN", "")
+AI_API_TIMEOUT_SECONDS = float(os.environ.get("AI_API_TIMEOUT_SECONDS", "10"))
+
+# Background jobs (`modules/jobs`): Celery on Redis carries job IDs only; the
+# job rows in PostgreSQL hold state, attempts and results.
+CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL", REDIS_URL)
+CELERY_TASK_SERIALIZER = "json"
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TASK_IGNORE_RESULT = True
+CELERY_RESULT_BACKEND = None
+# Acknowledge after the task ran: a worker killed mid-job leaves the message
+# to be redelivered, and the job's lease decides whether it may run again.
+CELERY_TASK_ACKS_LATE = True
+CELERY_TASK_REJECT_ON_WORKER_LOST = True
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_BEAT_SCHEDULE = {
+    "dispatch-due-jobs": {"task": "jobs.dispatch_due_jobs", "schedule": 60.0},
+}
+JOBS_MAX_ATTEMPTS = int(os.environ.get("LEDGERLENS_JOBS_MAX_ATTEMPTS", "3"))
+JOBS_RETRY_BASE_SECONDS = float(os.environ.get("LEDGERLENS_JOBS_RETRY_BASE_SECONDS", "30"))
+JOBS_RETRY_MAX_SECONDS = float(os.environ.get("LEDGERLENS_JOBS_RETRY_MAX_SECONDS", "600"))
+JOBS_LEASE_SECONDS = float(os.environ.get("LEDGERLENS_JOBS_LEASE_SECONDS", "600"))
 
 # Uploaded statement files (see `modules/imports/storage.py`). Local disk for
 # now; the directory is outside the source tree's tracked files (`var/`).

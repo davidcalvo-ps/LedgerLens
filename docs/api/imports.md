@@ -29,7 +29,8 @@ Refusals have the shape `{"code": "...", "detail": "...", "details": {...}}`.
 
 Storage backends (`IMPORT_OBJECT_STORE`): `filesystem` (default; root from
 `LEDGERLENS_IMPORT_STORE_DIR`, default `services/core-api/var/imports`, files
-`0600`) and `memory` (tests). Keys are validated so they cannot leave the root.
+`0600`), `database` (rows of `import_stored_objects`, re-hashed on every
+read; staging, where core-api and the worker share no disk) and `memory` (tests). Keys are validated so they cannot leave the root.
 
 ## Column mapping
 
