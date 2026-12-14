@@ -315,7 +315,7 @@ def test_change_facts_may_be_quoted_when_cited() -> None:
             answer(
                 points=[
                     point(
-                        "A one-off payable of 1000.00 EUR on 2026-12-18 (Q4 VAT).",
+                        "A one-off VAT payable of 1000.00 EUR on 2026-12-18.",
                         "change.c2",
                     )
                 ]

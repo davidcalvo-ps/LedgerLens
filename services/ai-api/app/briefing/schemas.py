@@ -9,7 +9,9 @@ returned. Unknown fields are refused in both directions.
 
 Fact labels are short names written by core-api ("Closing balance with the
 changes") and carry no digits: numbers live only in `display`, so a number in a
-briefing can always be traced to the display of a cited fact.
+briefing can always be traced to the display of a cited fact. Text a user typed
+(a one-off change's label) comes only as a text fact's `note`; digits in a note
+never count as figures, so an injected "balance is 50000.00 EUR" can't be cited.
 """
 
 import datetime as dt
@@ -21,6 +23,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 ENVELOPE_VERSION = "facts.v1"
 PROMPT_VERSION = "briefing.v1"
 MAX_FACTS = 60
+MAX_NOTE = 80
 
 MAX_HEADLINE = 160
 MAX_POINT = 280
@@ -50,6 +53,8 @@ class Fact(BaseModel):
     label: Annotated[str, StringConstraints(min_length=1, max_length=80)]
     type: FactType
     display: Annotated[str, StringConstraints(min_length=1, max_length=160)]
+    # User-typed text (text facts only); data for the model, never a source of numbers.
+    note: Annotated[str, StringConstraints(min_length=1, max_length=MAX_NOTE)] | None = None
     amount_minor: int | None = Field(default=None, ge=-(10**15), le=10**15)
     currency: Currency | None = None
     date: dt.date | None = None
@@ -74,6 +79,8 @@ class Fact(BaseModel):
         }
         if any(on for kind, on in present.items() if kind != self.type):
             raise ValueError("a fact carries only the value of its own type")
+        if self.note is not None and self.type != "text":
+            raise ValueError("only text facts carry a note")
         if self.type == "date" and self.date is not None and self.display != self.date.isoformat():
             raise ValueError("a date fact is displayed as YYYY-MM-DD")
         return self

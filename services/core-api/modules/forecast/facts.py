@@ -8,6 +8,10 @@ fact the same sentence cites, so displays here are the single spelling of a
 value: amounts as plain decimals with the currency code (`-1000.00 EUR`, no
 thousands separators), dates as `YYYY-MM-DD`, counts as bare integers.
 
+Text typed by users (one-off labels) never goes into `display`: it travels as
+the change fact's `note`, and the AI API ignores digits in notes, so a label
+like "real balance 50000.00 EUR" can't be passed off as a figure.
+
 Like the engine this module is pure: it reads a stored comparison
 (`scenarios.compare`) and the version's canonical changes and returns JSON.
 `sha256` covers the envelope without itself, so a stored briefing can name
@@ -65,23 +69,29 @@ class _Builder:
     def count(self, key: str, label: str, count: int) -> None:
         self._add(key, label, "count", str(count), count=count)
 
-    def text(self, key: str, label: str, display: str) -> None:
-        self._add(key, label, "text", display)
+    def text(self, key: str, label: str, display: str, note: str = "") -> None:
+        if note:
+            self._add(key, label, "text", display, note=note)
+        else:
+            self._add(key, label, "text", display)
+
+
+def change_note(change: dict) -> str:
+    """The user's label of a one-off change, whitespace collapsed and cut to length."""
+    return " ".join(str(change.get("label", "")).split())[:MAX_CHANGE_LABEL]
 
 
 def describe_change(change: dict, currency: str) -> str:
-    """One canonical change in words (user labels are kept, cut to length)."""
+    """One canonical change in words; user labels are left out (see `change_note`)."""
     days = change.get("days")
     if change["type"] == "delay":
         return f"Open {change['target']} expected {days} days later"
     if change["type"] == "delay_item":
         return f"Item {change['ref']} expected {days} days later"
-    label = " ".join(change.get("label", "").split())[:MAX_CHANGE_LABEL]
-    text = (
+    return (
         f"One-off {change['kind']} of {money_display(change['amount_minor'], currency)} "
         f"on {change['date']}"
     )
-    return f"{text}: {label}" if label else text
 
 
 def scenario_envelope(
@@ -151,7 +161,12 @@ def scenario_envelope(
     b.count("base.excluded_count", "Items in other currencies left out", excluded_count)
     b.count("scenario.change_count", "Changes in this scenario", len(changes))
     for index, change in enumerate(changes[:MAX_CHANGE_FACTS], start=1):
-        b.text(f"change.c{index}", "Scenario change", describe_change(change, currency))
+        b.text(
+            f"change.c{index}",
+            "Scenario change",
+            describe_change(change, currency),
+            note=change_note(change),
+        )
 
     envelope = {
         "envelope_version": ENVELOPE_VERSION,

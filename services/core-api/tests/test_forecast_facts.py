@@ -102,9 +102,10 @@ def test_facts_are_numbered_in_order_with_one_spelling_per_value() -> None:
     assert "base.low_cash_date" not in by_key
     assert by_key["scenario.beyond_horizon_count"]["display"] == "1"
     assert by_key["change.c1"]["display"] == "Open receivables expected 10 days later"
-    assert by_key["change.c2"]["display"] == (
-        "One-off payable of 1000.00 EUR on 2026-12-18: Q4 VAT payment"
-    )
+    assert by_key["change.c2"]["display"] == "One-off payable of 1000.00 EUR on 2026-12-18"
+    # The user's label travels apart from the display, whitespace collapsed.
+    assert by_key["change.c2"]["note"] == "Q4 VAT payment"
+    assert "note" not in by_key["change.c1"]
     for fact in built["facts"]:
         assert not re.search(r"[0-9]", fact["label"]), fact["label"]
 
@@ -125,9 +126,8 @@ def test_zero_decimal_currencies_and_long_labels() -> None:
     )
     by_key = {f["key"]: f for f in built["facts"]}
     assert by_key["base.closing"]["display"] == "130000 JPY"
-    assert by_key["change.c1"]["display"] == (
-        "One-off payable of 5000 JPY on 2026-12-18: " + "x" * facts.MAX_CHANGE_LABEL
-    )
+    assert by_key["change.c1"]["display"] == "One-off payable of 5000 JPY on 2026-12-18"
+    assert by_key["change.c1"]["note"] == "x" * facts.MAX_CHANGE_LABEL
 
 
 def test_fifty_changes_stay_within_the_ai_api_fact_limit() -> None:

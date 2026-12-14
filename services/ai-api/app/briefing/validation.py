@@ -9,12 +9,14 @@ The answer is refused as a whole (`InvalidBriefing`, codes only) when:
   `too_many_caveats`;
 * the headline or a point cites no fact — `no_citation` (caveats may cite
   none); a statement cites more than `MAX_CITATIONS` — `too_many_citations`;
-* a cited ID is not in the envelope — `unknown_fact`; or is cited twice in one
-  statement — `duplicate_citation`;
+* a cited ID is not in the envelope (however it is spelled: `F0`, `f1`, a key,
+  a full-width digit) — `unknown_fact`; or is cited twice in one statement —
+  `duplicate_citation`;
 * a number in a statement does not appear in the `display` of a fact *that
-  statement* cites — `uncited_number`. Numbers are compared as written
-  (`1250.00`, `2026-12-15`, `14`), signs aside, so `1250` does not match
-  `1250.00` and a date must be written as the fact shows it;
+  statement* cites — `uncited_number`. Only `display` counts: digits in a
+  text fact's `note` (a label the user typed) are never citable figures.
+  Numbers are compared as written (`1250.00`, `2026-12-15`, `14`), signs
+  aside, so `1250` does not match `1250.00` and a date must be written as the fact shows it;
 * it holds a link, e-mail address or markup — `link` / `markup`; or invisible
   format/control characters — `hidden_characters`.
 
@@ -101,7 +103,10 @@ def _statement(
         cited |= envelope_numbers[fact_id]
     if numbers_in(text) - cited:
         codes.append("uncited_number")
-    return Statement(text=text, facts=list(dict.fromkeys(item.facts)))
+    # Unknown IDs are already codes; keep them out so a malformed ID (`F0`,
+    # `f1`, `F１`) refuses the answer instead of failing the `FactId` pattern.
+    known = [fact_id for fact_id in dict.fromkeys(item.facts) if fact_id in envelope_numbers]
+    return Statement(text=text, facts=known)
 
 
 def check_briefing(

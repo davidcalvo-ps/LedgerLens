@@ -172,8 +172,9 @@
       "key": "change.c2",
       "label": "Scenario change",
       "type": "text",
-      "display": "One-off payable of 1000.00 EUR on 2026-12-18: Q4 VAT payment"
+      "display": "One-off payable of 1000.00 EUR on 2026-12-18",
+      "note": "Q4 VAT payment"
     }
   ],
-  "sha256": "7414d83228589700b5db2bd4e398798ffde1d30dc88b2ac874f9d13a8bf708dd"
+  "sha256": "fdc440bc1d7782998c1043d0a2a455e904411cb2bad6a891419c4a9cbbbaef4d"
 }

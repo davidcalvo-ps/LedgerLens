@@ -34,8 +34,10 @@ saved scenario version:
   the currency code (`-2000.00 EUR`, no thousands separators), dates as
   `YYYY-MM-DD`, counts as bare integers. Labels contain no digits.
 - `text` facts describe the scenario's changes (`change.c1` …, at most 30;
-  `scenario.change_count` has the total). One-off labels typed by users are
-  kept, cut to 80 characters: they are data, never instructions.
+  `scenario.change_count` has the total). The label a user typed for a
+  one-off change is never part of `display`: it travels as the fact's `note`
+  (whitespace collapsed, cut to 80 characters, only on `text` facts). Notes
+  are data, never instructions, and their digits are not citable figures.
 - `sha256` is the SHA-256 of the canonical JSON of the envelope without
   `sha256`, so a stored briefing can name exactly what it was written from.
 
@@ -84,8 +86,8 @@ refusal codes in `errors`.
 | `no_points`, `too_many_points`, `too_many_caveats` | 0 or more than 6 points, more than 3 caveats |
 | `empty_text`, `too_long` | empty text, or headline > 160, point > 280, caveat > 200 characters |
 | `no_citation`, `too_many_citations` | headline or point cites no fact; a statement cites more than 8 |
-| `unknown_fact`, `duplicate_citation` | a cited ID is not in the envelope, or repeated in one statement |
-| `uncited_number` | a number in a statement is not written exactly as in the `display` of a fact that statement cites (signs aside) |
+| `unknown_fact`, `duplicate_citation` | a cited ID is not in the envelope (however it is spelled: `F0`, `f1`, a key, a full-width digit), or repeated in one statement |
+| `uncited_number` | a number in a statement is not written exactly as in the `display` of a fact that statement cites (signs aside); digits in a `note` never count |
 | `link`, `markup` | links, e-mail addresses, `mailto:`, Markdown links, `<`, `>`, backticks, `**`, `__` |
 | `hidden_characters` | invisible format or control characters |
 
@@ -93,6 +95,26 @@ Text is NFKC-normalized (full-width digits become plain digits) and whitespace
 collapsed before the checks. Refusals are logged as codes only.
 
 The template only quotes money, date and count displays, never `text` facts,
-so a hostile scenario label can't reach the briefing's wording. Storing
+so a hostile scenario label can't reach the briefing's wording.
+
+## Tenant isolation and injected text
+
+- The facts route answers only for the organization in its URL: another
+  organization's scenario is the same 404 as one that doesn't exist, also for
+  people who belong to both. The AI API refuses an envelope whose organization
+  differs from the body (422) or from `X-LedgerLens-Organization` (400)
+  before any model call, and the organization ID is never sent to the model.
+- `services/ai-api/tests/fixtures/injection-strings.json` holds 20 hostile
+  labels (instruction overrides, fake JSON, links, e-mails, markup, formulas,
+  zero-width and bidi characters, full-width digits, another tenant's ID,
+  invented figures and fact IDs). core-api's
+  `tests/test_forecast_facts_security.py` saves each as a one-off label and
+  checks it appears only as one change fact's `note`; the AI API's
+  `tests/test_briefing_security.py` checks it reaches the model only inside
+  the JSON user message, leaves the template unchanged, and that a model
+  *obeying* it is refused (template answer, codes only, the text neither in
+  the response nor in the logs).
+- Invented fact IDs in any spelling are refused as `unknown_fact` (a
+  malformed ID used to fail the response schema instead). Storing
 briefings in core-api, explanation jobs and the briefing panel follow in the
 next steps.
