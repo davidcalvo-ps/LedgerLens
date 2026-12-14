@@ -7,6 +7,7 @@ from .views import (
     ScenarioListView,
     ScenarioPreviewView,
     ScenarioVersionDetailView,
+    ScenarioVersionFactsView,
     ScenarioVersionListView,
 )
 
@@ -43,5 +44,10 @@ urlpatterns = [
         "orgs/<uuid:org_id>/scenarios/<uuid:scenario_id>/versions/<int:version>",
         ScenarioVersionDetailView.as_view(),
         name="scenario-version",
+    ),
+    path(
+        "orgs/<uuid:org_id>/scenarios/<uuid:scenario_id>/versions/<int:version>/facts",
+        ScenarioVersionFactsView.as_view(),
+        name="scenario-version-facts",
     ),
 ]

@@ -1,0 +1,180 @@
+{
+  "envelope_version": "facts.v1",
+  "organization_id": "8f6f2a52-1111-4c1e-9a55-000000000001",
+  "subject": {
+    "type": "scenario_version",
+    "id": "0c3f6f6e-2222-4b9e-8d4c-000000000002"
+  },
+  "currency": "EUR",
+  "facts": [
+    {
+      "id": "F1",
+      "key": "horizon.first_day",
+      "label": "First projected day",
+      "type": "date",
+      "display": "2026-12-15",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "F2",
+      "key": "horizon.last_day",
+      "label": "Last projected day",
+      "type": "date",
+      "display": "2026-12-28",
+      "date": "2026-12-28"
+    },
+    {
+      "id": "F3",
+      "key": "base.closing",
+      "label": "Closing balance without the changes",
+      "type": "money",
+      "display": "1300.00 EUR",
+      "amount_minor": 130000,
+      "currency": "EUR"
+    },
+    {
+      "id": "F4",
+      "key": "scenario.closing",
+      "label": "Closing balance with the changes",
+      "type": "money",
+      "display": "-700.00 EUR",
+      "amount_minor": -70000,
+      "currency": "EUR"
+    },
+    {
+      "id": "F5",
+      "key": "difference.closing",
+      "label": "Change in closing balance",
+      "type": "money",
+      "display": "-2000.00 EUR",
+      "amount_minor": -200000,
+      "currency": "EUR"
+    },
+    {
+      "id": "F6",
+      "key": "base.lowest",
+      "label": "Lowest balance without the changes",
+      "type": "money",
+      "display": "300.00 EUR",
+      "amount_minor": 30000,
+      "currency": "EUR"
+    },
+    {
+      "id": "F7",
+      "key": "base.lowest_date",
+      "label": "Day of the lowest balance without the changes",
+      "type": "date",
+      "display": "2026-12-20",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "F8",
+      "key": "scenario.lowest",
+      "label": "Lowest balance with the changes",
+      "type": "money",
+      "display": "-700.00 EUR",
+      "amount_minor": -70000,
+      "currency": "EUR"
+    },
+    {
+      "id": "F9",
+      "key": "scenario.lowest_date",
+      "label": "Day of the lowest balance with the changes",
+      "type": "date",
+      "display": "2026-12-20",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "F10",
+      "key": "threshold.low_cash",
+      "label": "Low-cash threshold",
+      "type": "money",
+      "display": "0.00 EUR",
+      "amount_minor": 0,
+      "currency": "EUR"
+    },
+    {
+      "id": "F11",
+      "key": "scenario.low_cash_date",
+      "label": "First day below the threshold with the changes",
+      "type": "date",
+      "display": "2026-12-20",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "F12",
+      "key": "difference.largest_shortfall",
+      "label": "Widest gap below the base forecast",
+      "type": "money",
+      "display": "-2000.00 EUR",
+      "amount_minor": -200000,
+      "currency": "EUR"
+    },
+    {
+      "id": "F13",
+      "key": "difference.largest_shortfall_date",
+      "label": "Day of the widest gap",
+      "type": "date",
+      "display": "2026-12-19",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "F14",
+      "key": "scenario.beyond_horizon_count",
+      "label": "Items due after the horizon",
+      "type": "count",
+      "display": "1",
+      "count": 1
+    },
+    {
+      "id": "F15",
+      "key": "scenario.beyond_horizon_inflows",
+      "label": "Inflows due after the horizon",
+      "type": "money",
+      "display": "1000.00 EUR",
+      "amount_minor": 100000,
+      "currency": "EUR"
+    },
+    {
+      "id": "F16",
+      "key": "scenario.beyond_horizon_outflows",
+      "label": "Outflows due after the horizon",
+      "type": "money",
+      "display": "0.00 EUR",
+      "amount_minor": 0,
+      "currency": "EUR"
+    },
+    {
+      "id": "F17",
+      "key": "base.excluded_count",
+      "label": "Items in other currencies left out",
+      "type": "count",
+      "display": "1",
+      "count": 1
+    },
+    {
+      "id": "F18",
+      "key": "scenario.change_count",
+      "label": "Changes in this scenario",
+      "type": "count",
+      "display": "2",
+      "count": 2
+    },
+    {
+      "id": "F19",
+      "key": "change.c1",
+      "label": "Scenario change",
+      "type": "text",
+      "display": "Open receivables expected 10 days later"
+    },
+    {
+      "id": "F20",
+      "key": "change.c2",
+      "label": "Scenario change",
+      "type": "text",
+      "display": "One-off payable of 1000.00 EUR on 2026-12-18",
+      "note": "Q4 VAT payment"
+    }
+  ],
+  "sha256": "fdc440bc1d7782998c1043d0a2a455e904411cb2bad6a891419c4a9cbbbaef4d"
+}

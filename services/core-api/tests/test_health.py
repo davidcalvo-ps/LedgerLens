@@ -78,5 +78,6 @@ def test_redis_probe_reports_failure_without_raising() -> None:
     assert checks.redis_ok() is False
 
 
+@pytest.mark.django_db  # the request is counted in the metrics table
 def test_unknown_routes_return_404(client: APIClient) -> None:
     assert client.get("/api/v1/unknown").status_code == 404

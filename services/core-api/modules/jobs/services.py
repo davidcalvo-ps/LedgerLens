@@ -28,6 +28,7 @@ import hashlib
 import json
 import logging
 import re
+import time
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -44,6 +45,8 @@ from modules.forecast import services as forecast_services
 from modules.forecast.serializers import ForecastRequestSerializer
 from modules.imports import services as import_services
 from modules.imports.models import ImportBatch
+from modules.observability import metrics, tracing
+from modules.observability.models import Series
 
 from .models import Job, JobKind, JobStatus
 
@@ -359,6 +362,12 @@ def _claim(job_id) -> Job | None:
                 return None  # another worker has it
             if job.attempts >= job.max_attempts:
                 _finish(job, JobStatus.FAILED, error_code="worker_lost")
+                metrics.record(
+                    Series.JOB,
+                    job.kind,
+                    "worker_lost",
+                    int((now - job.started_at).total_seconds() * 1000) if job.started_at else 0,
+                )
                 return None
         else:
             return None  # finished already
@@ -371,10 +380,25 @@ def _claim(job_id) -> Job | None:
 
 
 def execute(job_id) -> Outcome:
-    """Run one attempt of a job; safe to call any number of times."""
+    """Run one attempt of a job; safe to call any number of times.
+
+    The attempt runs under request ID `job-<id>` (logs and AI calls carry it)
+    and its duration and outcome are recorded as a `job` metric.
+    """
+    with tracing.bound(f"job-{job_id}"):
+        started = time.monotonic()
+        outcome, kind = _execute(job_id)
+        if kind is not None:
+            metrics.record(
+                Series.JOB, kind, outcome.status, int((time.monotonic() - started) * 1000)
+            )
+        return outcome
+
+
+def _execute(job_id) -> tuple[Outcome, str | None]:
     claimed = _claim(job_id)
     if claimed is None:
-        return Outcome("skipped")
+        return Outcome("skipped"), None
 
     with transaction.atomic():
         job = (
@@ -383,7 +407,7 @@ def execute(job_id) -> Outcome:
             .get(pk=claimed.pk)
         )
         if job.status != JobStatus.RUNNING or job.attempts != claimed.attempts:
-            return Outcome("skipped")  # the lease ran out and someone else took over
+            return Outcome("skipped"), None  # the lease ran out and someone else took over
 
         failure: JobError | None = None
         try:
@@ -412,7 +436,7 @@ def execute(job_id) -> Outcome:
         if failure is None:
             job.last_error_code = ""
             _finish(job, JobStatus.SUCCEEDED, result=result)
-            return Outcome("succeeded")
+            return Outcome("succeeded"), job.kind
 
         job.last_error_code = failure.code
         if failure.retryable and job.attempts < job.max_attempts:
@@ -421,9 +445,9 @@ def execute(job_id) -> Outcome:
             job.run_after = timezone.now() + delay
             job.lease_expires_at = None
             job.save()
-            return Outcome("retry", retry_in=delay)
+            return Outcome("retry", retry_in=delay), job.kind
         _finish(job, JobStatus.FAILED, error_code=failure.code)
-        return Outcome("failed")
+        return Outcome("failed"), job.kind
 
 
 def due_jobs(limit: int = 100) -> list:

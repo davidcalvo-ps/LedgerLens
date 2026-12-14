@@ -15,7 +15,6 @@ refused rather than answered for the wrong tenant).
 Nothing is stored here; the AI API has no database (ADR 0001).
 """
 
-import hmac
 import logging
 
 from fastapi import APIRouter, Header, Request
@@ -25,19 +24,11 @@ from app.categorization.policy import build_safe_prompt
 from app.categorization.provider import ProviderUnavailable
 from app.categorization.schemas import CategorizationRequest, CategorizationResponse
 from app.categorization.validation import InvalidModelOutput, parse_model_output
+from app.internal import error as _error
+from app.internal import refuse_caller
 
 router = APIRouter(prefix="/v1/categorizations", tags=["categorization"])
 log = logging.getLogger("ledgerlens.ai.categorization")
-
-
-def _error(status: int, code: str, **extra: object) -> JSONResponse:
-    return JSONResponse({"code": code, **extra}, status_code=status)
-
-
-def _authorized(expected: str, header: str | None) -> bool:
-    if not header or not header.startswith("Bearer "):
-        return False
-    return hmac.compare_digest(header.removeprefix("Bearer ").encode(), expected.encode())
 
 
 @router.post("", response_model=CategorizationResponse)
@@ -48,12 +39,11 @@ def categorize(
     x_ledgerlens_organization: str | None = Header(default=None),
 ) -> CategorizationResponse | JSONResponse:
     settings = request.app.state.settings
-    if not settings.internal_token:
-        return _error(503, "not_configured")
-    if not _authorized(settings.internal_token, authorization):
-        return _error(401, "unauthorized")
-    if x_ledgerlens_organization != body.organization_id:
-        return _error(400, "tenant_mismatch")
+    refused = refuse_caller(
+        settings.internal_token, authorization, x_ledgerlens_organization, body.organization_id
+    )
+    if refused is not None:
+        return refused
 
     provider = request.app.state.provider
     prompt = build_safe_prompt(body)

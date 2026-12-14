@@ -36,7 +36,14 @@ MATRIX = [
             None,
             {"owner": 200, "accountant": 200, "analyst": 200},
         )
-        for name in ("bank-accounts", "categories", "transactions", "journal-entries")
+        for name in (
+            "bank-accounts",
+            "categories",
+            "transactions",
+            "journal-entries",
+            "reports/net-cash",
+            "reports/category-trends",
+        )
     ],
     (
         "post",

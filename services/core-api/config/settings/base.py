@@ -39,9 +39,12 @@ INSTALLED_APPS = [
     "modules.forecast",
     "modules.ai",
     "modules.jobs",
+    "modules.reports",
+    "modules.observability",
 ]
 
 MIDDLEWARE = [
+    "modules.observability.middleware.RequestObservabilityMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -74,6 +77,16 @@ AI_API_URL = os.environ.get("AI_API_URL", "http://127.0.0.1:8100")
 AI_API_INTERNAL_TOKEN = os.environ.get("AI_API_INTERNAL_TOKEN", "")
 AI_API_TIMEOUT_SECONDS = float(os.environ.get("AI_API_TIMEOUT_SECONDS", "10"))
 
+# Operations metrics and SLOs (`modules/observability`, `docs/ops/observability.md`).
+OBSERVABILITY_ENABLED = env_bool("LEDGERLENS_OBSERVABILITY_ENABLED", True)
+OBSERVABILITY_RETENTION_DAYS = int(os.environ.get("LEDGERLENS_METRICS_RETENTION_DAYS", "35"))
+# AI cost is estimated from request/response size (no usage is reported by the
+# AI API yet): price per 1,000 estimated tokens and a daily budget, both in
+# millionths of AI_COST_CURRENCY. 0 = no price / no budget.
+AI_COST_CURRENCY = os.environ.get("LEDGERLENS_AI_COST_CURRENCY", "USD")
+AI_COST_MICRO_PER_1K_TOKENS = int(os.environ.get("LEDGERLENS_AI_COST_MICRO_PER_1K_TOKENS", "0"))
+AI_DAILY_COST_BUDGET_MICRO = int(os.environ.get("LEDGERLENS_AI_DAILY_COST_BUDGET_MICRO", "0"))
+
 # Background jobs (`modules/jobs`): Celery on Redis carries job IDs only; the
 # job rows in PostgreSQL hold state, attempts and results.
 CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL", REDIS_URL)
@@ -89,6 +102,10 @@ CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 CELERY_BEAT_SCHEDULE = {
     "dispatch-due-jobs": {"task": "jobs.dispatch_due_jobs", "schedule": 60.0},
+    "prune-metric-buckets": {
+        "task": "observability.prune_metric_buckets",
+        "schedule": 24 * 60 * 60.0,
+    },
 }
 JOBS_MAX_ATTEMPTS = int(os.environ.get("LEDGERLENS_JOBS_MAX_ATTEMPTS", "3"))
 JOBS_RETRY_BASE_SECONDS = float(os.environ.get("LEDGERLENS_JOBS_RETRY_BASE_SECONDS", "30"))
@@ -157,9 +174,19 @@ REST_FRAMEWORK = {
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "filters": {"mask_emails": {"()": "modules.accounts.masking.MaskEmailsFilter"}},
+    "filters": {
+        "mask_emails": {"()": "modules.accounts.masking.MaskEmailsFilter"},
+        "request_id": {"()": "modules.observability.tracing.RequestIdFilter"},
+    },
+    "formatters": {
+        "plain": {"format": "%(levelname)s %(name)s [%(request_id)s] %(message)s"},
+    },
     "handlers": {
-        "console": {"class": "logging.StreamHandler", "filters": ["mask_emails"]},
+        "console": {
+            "class": "logging.StreamHandler",
+            "filters": ["mask_emails", "request_id"],
+            "formatter": "plain",
+        },
     },
     "root": {"handlers": ["console"], "level": os.environ.get("LOG_LEVEL", "INFO")},
 }
