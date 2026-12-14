@@ -10,11 +10,15 @@ text.
 import json
 import logging
 import re
+import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable
 
 from django.conf import settings
+
+from modules.observability import metrics, tracing
+from modules.observability.models import Series
 
 log = logging.getLogger("ledgerlens.ai.client")
 
@@ -53,6 +57,7 @@ def http_transport(payload: dict, organization_id: str) -> dict:
             "Content-Type": "application/json",
             "Authorization": f"Bearer {token}",
             "X-LedgerLens-Organization": organization_id,
+            tracing.HEADER: tracing.current() or tracing.new_id(),
         },
     )
     try:
@@ -87,7 +92,35 @@ _transport: Transport = http_transport
 
 
 def categorize(payload: dict, organization_id: str) -> dict:
-    return _transport(payload, organization_id)
+    """Call the AI API and record the call's latency, outcome and estimated cost.
+
+    Tokens are estimated from the JSON sizes: request + answer when it
+    answered, the request alone when the answer was unusable, nothing when
+    the call never reached a model.
+    """
+    sent = json.dumps(payload)
+    outcome, tokens = "ok", 0
+    started = time.monotonic()
+    try:
+        answer = _transport(payload, organization_id)
+        tokens = metrics.estimate_tokens(sent, json.dumps(answer))
+        return answer
+    except AiCallFailed as exc:
+        outcome = exc.code
+        tokens = metrics.estimate_tokens(sent) if exc.code == "model_output_invalid" else 0
+        raise
+    except Exception:
+        outcome = "internal_error"
+        raise
+    finally:
+        metrics.record(
+            Series.AI,
+            "categorize",
+            outcome,
+            int((time.monotonic() - started) * 1000),
+            units=tokens,
+            cost_micro=metrics.ai_cost_micro(tokens),
+        )
 
 
 def use_transport(transport: Transport | None) -> None:
