@@ -32,8 +32,8 @@ from modules.accounts.models import Role
 from modules.accounts.permissions import ALL_ROLES, READ_ONLY_FOR_ALL, OrganizationScopedView
 from modules.ledger.pagination import LedgerPagination
 
+from . import facts, services
 from . import scenarios as overlay
-from . import services
 from .models import ForecastSnapshot, Scenario, ScenarioVersion
 from .serializers import (
     ChangesRefused,
@@ -245,3 +245,25 @@ class ScenarioVersionDetailView(ScenarioScopedView):
         if not found:
             return Response(NOT_FOUND, status=status.HTTP_404_NOT_FOUND)
         return Response(scenario_detail(scenario, found, _comparison(scenario, found)))
+
+
+class ScenarioVersionFactsView(ScenarioScopedView):
+    """The facts envelope (`facts.v1`) a briefing of this version may cite."""
+
+    def get(self, request: Request, org_id, scenario_id, version: int) -> Response:
+        scenario = self.get_scenario(scenario_id)
+        found = scenario and scenario.versions.filter(version=version).first()
+        if not found:
+            return Response(NOT_FOUND, status=status.HTTP_404_NOT_FOUND)
+        base = scenario.snapshot.result
+        return Response(
+            facts.scenario_envelope(
+                organization_id=str(self.organization.id),
+                scenario_version_id=str(found.id),
+                comparison=_comparison(scenario, found),
+                changes=found.changes,
+                first_day=base["first_day"],
+                last_day=base["last_day"],
+                excluded_count=len(base["excluded"]),
+            )
+        )
