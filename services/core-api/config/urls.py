@@ -9,4 +9,5 @@ urlpatterns = [
     path("api/v1/", include("modules.forecast.urls")),
     path("api/v1/", include("modules.ai.urls")),
     path("api/v1/", include("modules.jobs.urls")),
+    path("api/v1/", include("modules.reports.urls")),
 ]

@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "modules.forecast",
     "modules.ai",
     "modules.jobs",
+    "modules.reports",
 ]
 
 MIDDLEWARE = [
