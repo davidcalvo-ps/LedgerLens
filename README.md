@@ -96,6 +96,7 @@ flowchart LR
 - [Identity and tenancy threat model](docs/security/identity-threat-model.md)
 - [Authorization matrix and internal AI token audience](docs/security/authorization-matrix.md)
 - [Staging environment](docs/ops/staging.md)
+- [v1 scope freeze](docs/release/v1-scope.md) and [changelog](CHANGELOG.md) (release candidate 1.0.0-rc.1)
 - [Weekly progress](docs/progress/)
 
 ## Getting started

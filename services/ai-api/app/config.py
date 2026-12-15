@@ -4,6 +4,8 @@ import os
 from dataclasses import dataclass
 
 SERVICE_NAME = "ai-api"
+# Release version of this build (root `VERSION`, checked by core-api tests/test_release.py).
+RELEASE_VERSION = "1.0.0-rc.1"
 
 
 @dataclass(frozen=True)
@@ -28,7 +30,7 @@ class ConfigurationError(RuntimeError):
 def load_settings() -> Settings:
     environment = os.environ.get("LEDGERLENS_ENV", "local")
     settings = Settings(
-        version=os.environ.get("LEDGERLENS_VERSION", "0.1.0"),
+        version=os.environ.get("LEDGERLENS_VERSION", RELEASE_VERSION),
         environment=environment,
         docs_enabled=environment == "local",
         internal_token=os.environ.get("AI_API_INTERNAL_TOKEN", ""),
