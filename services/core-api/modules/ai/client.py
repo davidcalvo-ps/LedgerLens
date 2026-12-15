@@ -2,9 +2,17 @@
 
 Every call carries the shared bearer token (`AI_API_INTERNAL_TOKEN`) and the
 organization as `X-LedgerLens-Organization`; the AI API refuses a header that
-differs from the body. Failures come back as `AiCallFailed(code)` with a short
-code only — response bodies are not logged because they may echo transaction
-text.
+differs from the body.
+
+The token's only audience is the AI API at `AI_API_URL`: the URL must be
+plain http(s) with a host, and redirects are never followed. urllib's
+default handler turns a POST answered with 301/302/303 into a GET to
+whatever host the `Location` names and copies `Authorization` along, so a
+misrouted proxy or a compromised AI API could otherwise collect the token.
+A redirect is reported as `model_unavailable`.
+
+Failures come back as `AiCallFailed(code)` with a short code only — response
+bodies are not logged because they may echo transaction text.
 """
 
 import json
@@ -12,6 +20,7 @@ import logging
 import re
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections.abc import Callable
 
@@ -34,6 +43,29 @@ UPSTREAM_CODES = {**{c: c for c in KNOWN_CODES}, "unauthorized": "not_configured
 _ERROR_CODE = re.compile(r"[a-z][a-z0-9_]{0,39}")
 
 
+class _RefuseRedirects(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None  # urllib then raises HTTPError for the 3xx answer
+
+
+_opener = urllib.request.build_opener(_RefuseRedirects)
+
+
+def _open(request: urllib.request.Request, timeout: float):
+    return _opener.open(request, timeout=timeout)
+
+
+def ai_api_base_url() -> str | None:
+    """`AI_API_URL` without a trailing slash, or None unless it is http(s) with a host."""
+    base = settings.AI_API_URL.rstrip("/")
+    parts = urllib.parse.urlsplit(base)
+    if parts.scheme not in {"http", "https"} or not parts.hostname:
+        return None
+    if parts.username or parts.password or parts.query or parts.fragment:
+        return None
+    return base
+
+
 class AiCallFailed(Exception):
     def __init__(self, code: str, errors: list[str] | None = None) -> None:
         super().__init__(code)
@@ -45,7 +77,7 @@ Transport = Callable[[dict, str], dict]
 
 
 def http_transport(payload: dict, organization_id: str) -> dict:
-    base = settings.AI_API_URL.rstrip("/")
+    base = ai_api_base_url()
     token = settings.AI_API_INTERNAL_TOKEN
     if not base or not token:
         raise AiCallFailed("not_configured")
@@ -61,7 +93,7 @@ def http_transport(payload: dict, organization_id: str) -> dict:
         },
     )
     try:
-        with urllib.request.urlopen(request, timeout=settings.AI_API_TIMEOUT_SECONDS) as response:
+        with _open(request, timeout=settings.AI_API_TIMEOUT_SECONDS) as response:
             raw = response.read(MAX_RESPONSE_BYTES + 1)
     except urllib.error.HTTPError as exc:
         code, errors = "model_unavailable", []

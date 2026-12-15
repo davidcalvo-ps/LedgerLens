@@ -42,6 +42,8 @@ from .services import (
 
 BOOKKEEPERS = frozenset({Role.OWNER, Role.ACCOUNTANT})
 BOOKKEEPERS_ONLY = {"GET": BOOKKEEPERS, "HEAD": BOOKKEEPERS, "POST": BOOKKEEPERS}
+BOOKKEEPERS_READ = {"GET": BOOKKEEPERS, "HEAD": BOOKKEEPERS}
+BOOKKEEPERS_POST = {"POST": BOOKKEEPERS}
 
 
 def refused(exc: ImportRefused) -> Response:
@@ -101,7 +103,7 @@ class ImportBatchListView(OrganizationScopedView):
 
 
 class ImportBatchDetailView(_BatchMixin, OrganizationScopedView):
-    org_roles = BOOKKEEPERS_ONLY
+    org_roles = BOOKKEEPERS_READ
 
     def get(self, request: Request, org_id, batch_id) -> Response:
         batch = self.get_batch()
@@ -115,7 +117,7 @@ class ImportBatchDetailView(_BatchMixin, OrganizationScopedView):
 
 
 class ImportPreviewView(_BatchMixin, OrganizationScopedView):
-    org_roles = BOOKKEEPERS_ONLY
+    org_roles = BOOKKEEPERS_POST
     parser_classes = [JSONParser]
 
     def post(self, request: Request, org_id, batch_id) -> Response:
@@ -130,7 +132,7 @@ class ImportPreviewView(_BatchMixin, OrganizationScopedView):
 
 
 class ImportCommitView(_BatchMixin, OrganizationScopedView):
-    org_roles = BOOKKEEPERS_ONLY
+    org_roles = BOOKKEEPERS_POST
     parser_classes = [JSONParser]
 
     def post(self, request: Request, org_id, batch_id) -> Response:

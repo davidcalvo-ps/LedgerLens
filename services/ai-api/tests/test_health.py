@@ -47,10 +47,14 @@ def test_openapi_documents_the_health_route_locally() -> None:
 
 
 def test_docs_are_disabled_outside_local() -> None:
-    client = make_client(environment="production", docs_enabled=False)
+    token = "t" * 40
+    client = make_client(environment="production", docs_enabled=False, internal_token=token)
+    internal = {"Authorization": f"Bearer {token}"}
 
-    assert client.get("/docs").status_code == 404
-    assert client.get("/openapi.json").status_code == 404
+    # Not open to anyone, and not served even to core-api.
+    assert client.get("/docs").status_code == 401
+    assert client.get("/docs", headers=internal).status_code == 404
+    assert client.get("/openapi.json", headers=internal).status_code == 404
 
 
 def test_settings_enable_docs_only_for_local(monkeypatch: pytest.MonkeyPatch) -> None:

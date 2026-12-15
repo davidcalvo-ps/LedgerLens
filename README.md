@@ -94,6 +94,7 @@ flowchart LR
 - [ADR 0001: modular monorepo and service boundaries](docs/adr/0001-modular-monorepo-and-service-boundaries.md)
 - [Getting started](docs/setup/getting-started.md) and [demo accounts](docs/setup/demo-accounts.md)
 - [Identity and tenancy threat model](docs/security/identity-threat-model.md)
+- [Authorization matrix and internal AI token audience](docs/security/authorization-matrix.md)
 - [Staging environment](docs/ops/staging.md)
 - [Weekly progress](docs/progress/)
 

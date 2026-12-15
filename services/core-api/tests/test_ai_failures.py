@@ -125,7 +125,7 @@ def test_unreachable_ai_api_is_a_503_and_changes_nothing(
     def down(request, timeout):
         raise error
 
-    monkeypatch.setattr(client.urllib.request, "urlopen", down)
+    monkeypatch.setattr(client, "_open", down)
     before = snapshot(org_a)
 
     response = run(as_user, people, org_a)
@@ -160,7 +160,7 @@ def test_upstream_error_bodies_map_to_known_codes_only(
     def refused(request, timeout):
         raise urllib.error.HTTPError(request.full_url, status, "x", {}, io.BytesIO(body))
 
-    monkeypatch.setattr(client.urllib.request, "urlopen", refused)
+    monkeypatch.setattr(client, "_open", refused)
 
     with pytest.raises(client.AiCallFailed) as caught:
         client.http_transport({}, "org-1")
@@ -178,7 +178,7 @@ def test_wrong_token_reads_as_a_configuration_problem(
             request.full_url, 401, "Unauthorized", {}, io.BytesIO(b'{"code": "unauthorized"}')
         )
 
-    monkeypatch.setattr(client.urllib.request, "urlopen", refused)
+    monkeypatch.setattr(client, "_open", refused)
     before = snapshot(org_a)
 
     response = run(as_user, people, org_a)
@@ -195,7 +195,7 @@ def test_failures_never_log_transaction_text(
     def refused(request, timeout):
         raise urllib.error.HTTPError(request.full_url, 502, "x", {}, io.BytesIO(echo))
 
-    monkeypatch.setattr(client.urllib.request, "urlopen", refused)
+    monkeypatch.setattr(client, "_open", refused)
 
     with caplog.at_level(logging.DEBUG):
         response = run(as_user, people, org_a)
@@ -226,7 +226,7 @@ def test_invalid_json_answers_are_refused(
         def __exit__(self, *exc):
             return False
 
-    monkeypatch.setattr(client.urllib.request, "urlopen", lambda request, timeout: Body(raw))
+    monkeypatch.setattr(client, "_open", lambda request, timeout: Body(raw))
     before = snapshot(org_a)
 
     response = run(as_user, people, org_a)
@@ -245,8 +245,8 @@ def test_oversized_answers_are_refused(monkeypatch, settings) -> None:
             return False
 
     monkeypatch.setattr(
-        client.urllib.request,
-        "urlopen",
+        client,
+        "_open",
         lambda request, timeout: Big(b" " * (client.MAX_RESPONSE_BYTES + 1)),
     )
 

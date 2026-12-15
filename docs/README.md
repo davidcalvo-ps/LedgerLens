@@ -7,6 +7,7 @@
 - [Getting started](setup/getting-started.md)
 - [Demo accounts](setup/demo-accounts.md)
 - [Identity and tenancy threat model](security/identity-threat-model.md)
+- [Authorization matrix and internal AI token audience](security/authorization-matrix.md)
 - [Ledger API](api/ledger.md)
 - [Statement imports API](api/imports.md)
 - [Invoices and bills API](api/billing.md)
