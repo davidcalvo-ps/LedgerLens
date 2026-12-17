@@ -59,8 +59,16 @@ read; staging, where core-api and the worker share no disk) and `memory` (tests)
   the row an error; it never reads `1.250,00` as 1.25.
 - More decimals than the account currency has (`1.005` EUR) is an error, not
   rounded. Zero amounts are errors.
-- Descriptions are trimmed, control characters removed, whitespace collapsed;
-  at most 200 characters.
+- Descriptions are trimmed, control characters (C0 and C1) become spaces,
+  invisible format characters (zero-width spaces and joiners, bidi overrides
+  such as U+202E, soft hyphens, the BOM) are dropped, whitespace is collapsed;
+  at most 200 characters. So a re-saved export that only differs by hidden
+  characters is recognised as duplicates, and a hidden character in front of
+  `=` does not hide a formula from the warning.
+- Only UTF-8 text is accepted, whatever the file name or content type says:
+  archives, office files, images, PDFs and UTF-16 exports are refused with
+  `not_text`/`encoding` before anything is stored. A cell longer than the csv
+  field limit (128 KiB) is `malformed_csv`.
 
 ## Preview
 

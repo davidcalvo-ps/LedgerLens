@@ -1,6 +1,6 @@
 [project]
 name = "ledgerlens-core-api"
-version = "0.1.0"
+version = "1.0.0rc1"
 description = "Authoritative LedgerLens business API (Django REST Framework)"
 requires-python = ">=3.12"
 

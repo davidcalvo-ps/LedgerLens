@@ -79,7 +79,12 @@ The model's answer must be one JSON object `{"suggestions": [...]}` with exactly
 one item per requested transaction. Refused as a whole (502 with codes only)
 when it is not JSON, has unknown fields or wrong types, misses/repeats/invents a
 transaction, names a category outside the allowlist, picks a kind that cannot
-explain the direction, or gives a confidence outside 0–1. Picks below
+explain the direction, gives a confidence outside 0–1, or writes a rationale
+with a number that is in neither the description nor a category name
+(`rationale_number`) or with a link (any scheme, `www.`) or a domain the
+description does not hold (`rationale_link`) — rationales are shown to
+reviewers, so a model obeying text planted in a statement line must not get a
+link or a figure in front of them. Picks below
 `AI_MIN_CONFIDENCE` (default 0.6) come back as no suggestion with
 `low_confidence: true`. core-api repeats the tenant, allowlist and kind checks
 on the answer before storing anything.

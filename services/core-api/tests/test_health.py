@@ -1,4 +1,5 @@
 import pytest
+from django.conf import settings
 from django.urls import reverse
 from rest_framework.test import APIClient
 
@@ -20,7 +21,12 @@ def test_liveness_reports_service_and_version(client: APIClient) -> None:
 
     assert response.status_code == 200
     assert response["Content-Type"] == "application/json"
-    assert response.json() == {"status": "ok", "service": "core-api", "version": "0.1.0"}
+    assert response.json() == {
+        "status": "ok",
+        "service": "core-api",
+        "version": settings.RELEASE_VERSION,
+        "public_demo": False,
+    }
 
 
 def test_health_routes_are_versioned() -> None:

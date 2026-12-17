@@ -164,3 +164,69 @@ run "refuses_a_url_as_domain" {
 
   expect_failures = [var.domain]
 }
+
+run "staging_is_not_a_public_demo_by_default" {
+  command = apply
+
+  assert {
+    condition     = length(render_cron_job.demo_reset) == 0 && length(random_password.demo_password) == 0 && output.demo_password == null
+    error_message = "a plain staging stack has no demo reset job and no demo password"
+  }
+  assert {
+    condition     = render_private_service.core_api.env_vars["LEDGERLENS_PUBLIC_DEMO"].value == "false"
+    error_message = "the demo seeds must stay locked outside the public demo"
+  }
+  assert {
+    condition     = render_private_service.core_api.notification_override.notifications_to_send == "failure" && render_background_worker.worker.notification_override.notifications_to_send == "failure" && render_web_service.web.notification_override.notifications_to_send == "failure"
+    error_message = "failed deploys and crashes must notify the owner"
+  }
+}
+
+run "public_demo_resets_every_night_with_the_api_image" {
+  command = apply
+
+  variables {
+    public_demo = true
+    ai_provider = "mock"
+  }
+
+  assert {
+    condition     = render_private_service.core_api.env_vars["LEDGERLENS_PUBLIC_DEMO"].value == "true" && render_background_worker.worker.env_vars == render_private_service.core_api.env_vars
+    error_message = "core-api and the worker must know they run the public demo"
+  }
+  assert {
+    condition     = render_cron_job.demo_reset[0].start_command == "python manage.py reset_demo --yes" && render_cron_job.demo_reset[0].schedule == "0 4 * * *"
+    error_message = "the reset job must run reset_demo nightly"
+  }
+  assert {
+    condition     = render_cron_job.demo_reset[0].runtime_source.image.image_url == "ghcr.io/example/ledgerlens-core-api" && render_cron_job.demo_reset[0].runtime_source.image.tag == var.image_tag
+    error_message = "the reset job must run the deployed core-api image"
+  }
+  assert {
+    condition     = render_cron_job.demo_reset[0].env_vars["DJANGO_SETTINGS_MODULE"].value == "config.settings.staging" && render_cron_job.demo_reset[0].env_vars["DATABASE_URL"].value == render_private_service.core_api.env_vars["DATABASE_URL"].value && render_cron_job.demo_reset[0].env_vars["LEDGERLENS_PUBLIC_DEMO"].value == "true"
+    error_message = "the reset job must use core-api's settings and database"
+  }
+  assert {
+    condition     = render_cron_job.demo_reset[0].env_vars["LEDGERLENS_DEMO_PASSWORD"].value == output.demo_password && length(output.demo_password) >= 16 && !contains(keys(render_private_service.core_api.env_vars), "LEDGERLENS_DEMO_PASSWORD")
+    error_message = "only the reset job gets the demo password (at least 16 characters)"
+  }
+  assert {
+    condition     = render_cron_job.demo_reset[0].notification_override.notifications_to_send == "failure"
+    error_message = "a failed reset must notify the owner"
+  }
+  assert {
+    condition     = strcontains(output.demo_smoke_command, "scripts/demo_smoke.py https://staging.ledgerlens.example --expect-version ${var.image_tag}")
+    error_message = "the smoke command must target the public origin and the deployed commit"
+  }
+}
+
+run "refuses_a_malformed_reset_schedule" {
+  command = plan
+
+  variables {
+    public_demo         = true
+    demo_reset_schedule = "nightly"
+  }
+
+  expect_failures = [var.demo_reset_schedule]
+}

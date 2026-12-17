@@ -8,7 +8,8 @@ refused rather than answered for the wrong tenant).
     200  CategorizationResponse (one suggestion per transaction, request order)
     401  missing or wrong token          {"code": "unauthorized"}
     400  tenant header ≠ body            {"code": "tenant_mismatch"}
-    422  request outside the schema      (FastAPI validation errors)
+    422  request outside the schema      (FastAPI validation errors; only after
+                                         the token was accepted)
     502  model answer refused            {"code": "model_output_invalid", "errors": [...]}
     503  token not configured / model down  {"code": "not_configured" | "model_unavailable"}
 

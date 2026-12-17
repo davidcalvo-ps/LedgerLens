@@ -346,7 +346,7 @@ def test_http_transport_sends_token_and_tenant_header(monkeypatch, settings) -> 
         seen["body"] = json.loads(request.data)
         return FakeResponse(b'{"ok": true}')
 
-    monkeypatch.setattr(client.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(client, "_open", fake_urlopen)
 
     assert client.http_transport({"organization_id": "org-1"}, "org-1") == {"ok": True}
     assert seen["url"] == "http://ai.internal:8100/v1/categorizations"
@@ -376,7 +376,7 @@ def test_http_transport_maps_error_bodies_and_outages(monkeypatch, settings) -> 
             io.BytesIO(b'{"code": "model_output_invalid", "errors": ["unknown_category"]}'),
         )
 
-    monkeypatch.setattr(client.urllib.request, "urlopen", refused)
+    monkeypatch.setattr(client, "_open", refused)
     with pytest.raises(client.AiCallFailed) as caught:
         client.http_transport({}, "org-1")
     assert (caught.value.code, caught.value.errors) == (
@@ -387,14 +387,12 @@ def test_http_transport_maps_error_bodies_and_outages(monkeypatch, settings) -> 
     def down(request, timeout):
         raise urllib.error.URLError("connection refused")
 
-    monkeypatch.setattr(client.urllib.request, "urlopen", down)
+    monkeypatch.setattr(client, "_open", down)
     with pytest.raises(client.AiCallFailed) as caught:
         client.http_transport({}, "org-1")
     assert caught.value.code == "model_unavailable"
 
-    monkeypatch.setattr(
-        client.urllib.request, "urlopen", lambda r, timeout: FakeResponse(b"<html>")
-    )
+    monkeypatch.setattr(client, "_open", lambda r, timeout: FakeResponse(b"<html>"))
     with pytest.raises(client.AiCallFailed) as caught:
         client.http_transport({}, "org-1")
     assert caught.value.code == "model_output_invalid"

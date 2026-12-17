@@ -10,7 +10,9 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 SERVICE_NAME = "core-api"
-SERVICE_VERSION = os.environ.get("LEDGERLENS_VERSION", "0.1.0")
+# Release version of this build (root `VERSION`, checked by tests/test_release.py).
+RELEASE_VERSION = "1.0.0-rc.1"
+SERVICE_VERSION = os.environ.get("LEDGERLENS_VERSION", RELEASE_VERSION)
 
 
 def env_list(name: str, default: str = "") -> list[str]:
@@ -107,6 +109,11 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": 24 * 60 * 60.0,
     },
 }
+# Public demo (infra/terraform/staging, public_demo = true): the demo seed and
+# the nightly `reset_demo` command may run without DEBUG. Everything in such a
+# database is synthetic and is wiped every night.
+PUBLIC_DEMO = env_bool("LEDGERLENS_PUBLIC_DEMO", False)
+
 JOBS_MAX_ATTEMPTS = int(os.environ.get("LEDGERLENS_JOBS_MAX_ATTEMPTS", "3"))
 JOBS_RETRY_BASE_SECONDS = float(os.environ.get("LEDGERLENS_JOBS_RETRY_BASE_SECONDS", "30"))
 JOBS_RETRY_MAX_SECONDS = float(os.environ.get("LEDGERLENS_JOBS_RETRY_MAX_SECONDS", "600"))

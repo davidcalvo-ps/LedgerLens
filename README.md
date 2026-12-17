@@ -86,7 +86,7 @@ flowchart LR
 | Week 5 | **Forecast engine & scenarios** — Add deterministic daily cash projection, add scenario overlays for payment delays and one-off costs | ✅ Done |
 | Week 6 | **AI categorization, background jobs & staging** — Add categorization schema, provider interface and mock client, add idempotent Celery jobs for imports, categorization and forecasts, provision staging with managed PostgreSQL | ✅ Done |
 | Week 7 | **Cited cash-flow briefings, reports & reliability** — Add facts envelope and structured briefing schemas, add monthly net cash and category trend APIs, add traces, metrics and SLO dashboard | ✅ Done |
-| Week 8 | **Security hardening & release** — Review authorization on every endpoint and internal token audiences, run abuse tests for CSV uploads and prompt injection, freeze v1 scope and tag release candidate, deploy v1 demo with HTTPS and monitoring | Planned |
+| Week 8 | **Security hardening & release** — Review authorization on every endpoint and internal token audiences, run abuse tests for CSV uploads and prompt injection, freeze v1 scope and tag release candidate, deploy v1 demo with HTTPS and monitoring | ✅ Done |
 
 ## Documentation
 
@@ -94,7 +94,9 @@ flowchart LR
 - [ADR 0001: modular monorepo and service boundaries](docs/adr/0001-modular-monorepo-and-service-boundaries.md)
 - [Getting started](docs/setup/getting-started.md) and [demo accounts](docs/setup/demo-accounts.md)
 - [Identity and tenancy threat model](docs/security/identity-threat-model.md)
-- [Staging environment](docs/ops/staging.md)
+- [Authorization matrix and internal AI token audience](docs/security/authorization-matrix.md)
+- [Staging environment](docs/ops/staging.md) and [public demo](docs/ops/public-demo.md)
+- [v1 scope freeze](docs/release/v1-scope.md) and [changelog](CHANGELOG.md) (release candidate 1.0.0-rc.1)
 - [Weekly progress](docs/progress/)
 
 ## Getting started

@@ -11,8 +11,9 @@ scripts/dev.sh up      # if the stack is not running
 scripts/dev.sh seed    # idempotent: safe to run again, resets the demo passwords
 ```
 
-The seed command only runs when `DEBUG` is on (the local settings), so it cannot create
-accounts with a known password on a shared server. All demo users share one password:
+The seed command only runs when `DEBUG` is on (the local settings) or in the
+[public demo](../ops/public-demo.md) (`LEDGERLENS_PUBLIC_DEMO=true`), so it cannot create
+accounts with a known password on a shared server by accident. All demo users share one password:
 `LEDGERLENS_DEMO_PASSWORD` in your `.env`, generated randomly the first time
 `scripts/dev.sh up` runs. To pick your own (at least 12 characters):
 

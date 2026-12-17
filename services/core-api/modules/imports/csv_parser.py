@@ -176,12 +176,25 @@ def _records(text: str, delimiter: str):
         raise CsvFileError("malformed_csv", f"Line {reader.line_num}: {exc}.") from None
 
 
+def _cell_count(line: str, delimiter: str) -> int:
+    """Cells on one physical line; 0 when the csv module cannot read it.
+
+    A line can be unreadable on its own (a cell longer than the csv field
+    limit, an open quote continued on the next line); the full read in
+    `_records` reports it as `malformed_csv` instead of failing here.
+    """
+    try:
+        return len(next(csv.reader([line], delimiter=delimiter), []))
+    except csv.Error:
+        return 0
+
+
 def sniff_delimiter(text: str) -> str:
     """The delimiter that splits the first lines most consistently."""
     head = [line for line in text.splitlines()[:20] if line.strip()]
     best, best_score = ",", (0, 0)
     for delimiter in DELIMITERS:
-        counts = [len(next(csv.reader([line], delimiter=delimiter), [])) for line in head]
+        counts = [_cell_count(line, delimiter) for line in head]
         if not counts:
             continue
         common, hits = Counter(counts).most_common(1)[0]
@@ -252,9 +265,12 @@ def _column_labels(first: list[str], has_header: bool) -> list[str]:
 def looks_like_formula(text: str) -> bool:
     """True when a spreadsheet would treat the cell as a formula.
 
-    Leading whitespace is ignored because some spreadsheet imports trim it.
+    Leading whitespace and invisible format characters are ignored because
+    some spreadsheet imports trim them.
     """
-    stripped = text.lstrip(" \u00a0")
+    stripped = text
+    while stripped and (stripped[0] in " \u00a0" or unicodedata.category(stripped[0]) == "Cf"):
+        stripped = stripped[1:]
     return bool(stripped) and stripped[0] in FORMULA_PREFIXES
 
 
@@ -269,8 +285,22 @@ def spreadsheet_safe(text: str) -> str:
 
 
 def normalize_description(raw: str) -> str:
+    """Statement text as stored: NFC, one space between words, nothing hidden.
+
+    Control characters (C0 and C1) become spaces. Invisible format characters
+    (Unicode category Cf: zero-width spaces and joiners, bidi overrides such as
+    U+202E, soft hyphens, the BOM) are dropped: they would make two identical
+    rows hash differently — so a re-saved export slips past the duplicate
+    check — hide a leading `=` from the formula flag, or show reviewers text
+    in another order than it is stored.
+    """
     text = unicodedata.normalize("NFC", raw)
     text = _CONTROL.sub(" ", text)
+    text = "".join(
+        " " if unicodedata.category(ch) == "Cc" else ch
+        for ch in text
+        if unicodedata.category(ch) != "Cf"
+    )
     return _SPACES.sub(" ", text).strip()
 
 
