@@ -91,7 +91,7 @@ Planned items that are not in v1. Each is either API-only today or absent.
 | Load test of the ledger and forecast hot paths, restore rehearsal, Redis outage test, incident playbook | Forecast benchmark only (`manage.py bench_forecast`) |
 | Readiness rehearsal of migrations, dependency and container scanning, rate limits and AI cost quotas in core-api | Readiness endpoint exists; AI daily budget is reported by `/ops/slo` but not enforced |
 | Architecture decision log beyond ADR 0001, privacy and retention notice, secrets inventory, accessibility audit | Not done |
-| Public demo on staging | Staging is defined in Terraform and rehearsed locally; never applied |
+| Public demo applied on Render | `public_demo = true` mode, nightly `reset_demo`, `scripts/demo_smoke.py` and the monitor workflow exist and are rehearsed locally ([public demo](../ops/public-demo.md)); never applied |
 
 ## Release candidate checklist
 

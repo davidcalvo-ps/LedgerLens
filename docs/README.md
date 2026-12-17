@@ -13,6 +13,7 @@
 - [Invoices and bills API](api/billing.md)
 - [Ledger invariants, ER diagram and demo ledger](ledger/invariants.md)
 - [Staging environment (Terraform, managed PostgreSQL, secrets)](ops/staging.md)
+- [Public demo: nightly reset and monitoring](ops/public-demo.md)
 - [Observability: request IDs, metrics and SLOs](ops/observability.md)
 - [v1 scope freeze, version and release candidate checklist](release/v1-scope.md)
 - [Changelog](../CHANGELOG.md)

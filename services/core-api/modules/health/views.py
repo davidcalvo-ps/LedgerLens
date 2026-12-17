@@ -22,6 +22,7 @@ class LivenessView(PublicHealthView):
                 "status": "ok",
                 "service": settings.SERVICE_NAME,
                 "version": settings.SERVICE_VERSION,
+                "public_demo": settings.PUBLIC_DEMO,
             }
         )
 

@@ -22,6 +22,12 @@ locals {
     LEDGERLENS_IMPORT_STORE      = { value = "database" }
     LEDGERLENS_JOBS_MAX_ATTEMPTS = { value = tostring(var.jobs_max_attempts) }
     LEDGERLENS_VERSION           = { value = var.image_tag }
+    LEDGERLENS_PUBLIC_DEMO       = { value = tostring(var.public_demo) }
+  }
+
+  # Failed deploys, crashed instances and failed cron runs e-mail the owner.
+  notify_failures = {
+    notifications_to_send = "failure"
   }
 }
 
@@ -120,6 +126,7 @@ resource "render_private_service" "core_api" {
   # A failed migration stops the release before any new code serves traffic.
   pre_deploy_command         = "python manage.py migrate --noinput"
   max_shutdown_delay_seconds = 30
+  notification_override      = local.notify_failures
 
   runtime_source = {
     image = {
@@ -144,6 +151,7 @@ resource "render_background_worker" "worker" {
   start_command  = "celery -A config worker --beat --schedule /tmp/celerybeat-schedule --concurrency 2 --loglevel INFO"
   # Acks are late: a job cut off by a deploy is redelivered and its lease decides.
   max_shutdown_delay_seconds = 60
+  notification_override      = local.notify_failures
 
   runtime_source = {
     image = {
@@ -159,12 +167,13 @@ resource "render_background_worker" "worker" {
 }
 
 resource "render_web_service" "web" {
-  name              = "${var.name}-web"
-  region            = var.region
-  plan              = var.service_plan
-  num_instances     = 1
-  environment_id    = render_project.main.environments["staging"].id
-  health_check_path = "/healthz"
+  name                  = "${var.name}-web"
+  region                = var.region
+  plan                  = var.service_plan
+  num_instances         = 1
+  environment_id        = render_project.main.environments["staging"].id
+  health_check_path     = "/healthz"
+  notification_override = local.notify_failures
 
   runtime_source = {
     image = {

@@ -109,3 +109,20 @@ variable "jobs_max_attempts" {
     error_message = "jobs_max_attempts must be between 1 and 10."
   }
 }
+
+variable "public_demo" {
+  description = "Run this stack as the public demo: published demo accounts, data wiped and re-seeded every night (demo.tf)."
+  type        = bool
+  default     = false
+}
+
+variable "demo_reset_schedule" {
+  description = "Cron schedule (UTC) of the public demo's nightly reset."
+  type        = string
+  default     = "0 4 * * *"
+
+  validation {
+    condition     = can(regex("^\\S+ \\S+ \\S+ \\S+ \\S+$", var.demo_reset_schedule))
+    error_message = "demo_reset_schedule must be a five-field cron expression."
+  }
+}

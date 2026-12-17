@@ -1,7 +1,8 @@
 """Create the two demo organizations and their members.
 
 Safe to run repeatedly: existing rows are updated in place, never duplicated.
-Refuses to run unless DEBUG is on, so it cannot plant known passwords in a
+Refuses to run unless DEBUG is on or the deployment is a public demo
+(`LEDGERLENS_PUBLIC_DEMO=true`), so it cannot plant known passwords in a
 shared environment by accident.
 """
 
@@ -14,7 +15,13 @@ from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from modules.accounts.demo import MEMBERS, ORGANIZATIONS
+from modules.accounts.demo import (
+    DEMO_SEED_REFUSED,
+    MEMBERS,
+    ORGANIZATIONS,
+    PUBLIC_DEMO_MIN_PASSWORD,
+    demo_seeding_allowed,
+)
 from modules.accounts.masking import mask_email
 from modules.accounts.models import Membership, Organization
 
@@ -31,12 +38,16 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options) -> None:
-        if not settings.DEBUG:
-            raise CommandError("Demo data is only seeded when DEBUG is on.")
+        if not demo_seeding_allowed():
+            raise CommandError(DEMO_SEED_REFUSED)
 
         password = options["password"] or os.environ.get(PASSWORD_ENV, "")
         if not password:
             raise CommandError(f"Pass --password or set {PASSWORD_ENV}.")
+        if not settings.DEBUG and len(password) < PUBLIC_DEMO_MIN_PASSWORD:
+            raise CommandError(
+                f"A public demo password needs at least {PUBLIC_DEMO_MIN_PASSWORD} characters."
+            )
         try:
             validate_password(password)
         except ValidationError as error:

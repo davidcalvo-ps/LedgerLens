@@ -2,13 +2,14 @@
 
 Run `seed_demo_orgs` first. Safe to run repeatedly: accounts and categories are
 matched by name, transactions by their content hash, and only rows that are not
-posted yet get a journal entry. Refuses to run unless DEBUG is on.
+posted yet get a journal entry. Refuses to run unless DEBUG is on or the
+deployment is a public demo (`LEDGERLENS_PUBLIC_DEMO=true`).
 """
 
-from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
+from modules.accounts.demo import DEMO_SEED_REFUSED, demo_seeding_allowed
 from modules.accounts.models import Organization
 from modules.ledger.demo import EXPECTED_BALANCES_MINOR, LEDGERS, DemoLedger
 from modules.ledger.models import BankAccount, Category, Transaction
@@ -20,8 +21,8 @@ class Command(BaseCommand):
     help = "Seed Sep–Nov 2026 demo transactions for the two demo organizations."
 
     def handle(self, *args, **options) -> None:
-        if not settings.DEBUG:
-            raise CommandError("Demo data is only seeded when DEBUG is on.")
+        if not demo_seeding_allowed():
+            raise CommandError(DEMO_SEED_REFUSED)
         slugs = [ledger.org_slug for ledger in LEDGERS]
         orgs = {org.slug: org for org in Organization.objects.filter(slug__in=slugs)}
         missing = sorted(set(slugs) - set(orgs))

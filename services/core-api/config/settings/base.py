@@ -109,6 +109,11 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": 24 * 60 * 60.0,
     },
 }
+# Public demo (infra/terraform/staging, public_demo = true): the demo seed and
+# the nightly `reset_demo` command may run without DEBUG. Everything in such a
+# database is synthetic and is wiped every night.
+PUBLIC_DEMO = env_bool("LEDGERLENS_PUBLIC_DEMO", False)
+
 JOBS_MAX_ATTEMPTS = int(os.environ.get("LEDGERLENS_JOBS_MAX_ATTEMPTS", "3"))
 JOBS_RETRY_BASE_SECONDS = float(os.environ.get("LEDGERLENS_JOBS_RETRY_BASE_SECONDS", "30"))
 JOBS_RETRY_MAX_SECONDS = float(os.environ.get("LEDGERLENS_JOBS_RETRY_MAX_SECONDS", "600"))

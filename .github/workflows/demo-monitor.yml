@@ -1,0 +1,51 @@
+name: Demo monitor
+
+# Outside-in smoke test of the deployed public demo every 30 minutes
+# (scripts/demo_smoke.py): web and API health, readiness of PostgreSQL and the
+# broker, security headers, the deployed version, demo sign-in, the demo
+# ledger and sign-out, all through the public HTTPS origin. A failing run is
+# the alert (GitHub notifies on failed scheduled workflows).
+# Settings: repository variables DEMO_URL and DEMO_EXPECT_VERSION (optional,
+# the deployed commit SHA) and the secret DEMO_SMOKE_PASSWORD
+# (`terraform output -raw demo_password`).
+on:
+  schedule:
+    - cron: "13,43 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-monitor
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    name: Smoke test the public demo
+    if: vars.DEMO_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      DEMO_URL: ${{ vars.DEMO_URL }}
+      DEMO_EXPECT_VERSION: ${{ vars.DEMO_EXPECT_VERSION }}
+      DEMO_SMOKE_PASSWORD: ${{ secrets.DEMO_SMOKE_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run the smoke test
+        run: |
+          args=("$DEMO_URL")
+          if [ -n "$DEMO_EXPECT_VERSION" ]; then args+=(--expect-version "$DEMO_EXPECT_VERSION"); fi
+          set +e
+          python -B scripts/demo_smoke.py "${args[@]}" | tee smoke.txt
+          status=${PIPESTATUS[0]}
+          set -e
+          { echo "### Demo smoke test"; echo; echo '```'; cat smoke.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"

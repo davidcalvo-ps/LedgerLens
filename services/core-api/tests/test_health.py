@@ -25,6 +25,7 @@ def test_liveness_reports_service_and_version(client: APIClient) -> None:
         "status": "ok",
         "service": "core-api",
         "version": settings.RELEASE_VERSION,
+        "public_demo": False,
     }
 
 

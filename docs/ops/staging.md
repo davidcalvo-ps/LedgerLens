@@ -67,8 +67,11 @@ Where secrets come from:
 - **From the operator's environment**: `RENDER_API_KEY`, `RENDER_OWNER_ID`, and
   `TF_VAR_registry_token` (read-only, only for private images).
 
-No demo password is set: the demo seed commands only run with `DEBUG` on, so
-staging users and organizations are created deliberately (runbook to follow).
+No demo password is set in plain staging: the demo seed commands only run with
+`DEBUG` on or `LEDGERLENS_PUBLIC_DEMO=true`, so staging users and organizations
+are created deliberately. With `public_demo = true` the same stack becomes the
+[public demo](public-demo.md): a generated demo password, a nightly
+`reset_demo` cron job and outside-in monitoring.
 
 ## Provisioning
 
@@ -91,7 +94,7 @@ setting `wait_for_deploy_completion`).
 
 ## What is verified
 
-- `terraform fmt`, `validate` and `terraform test` (7 runs: wiring between the
+- `terraform fmt`, `validate` and `terraform test` (10 runs, 3 of them for the [public demo](public-demo.md): wiring between the
   services, no public database/broker access, one image tag everywhere, the
   refused inputs) — locally with Terraform 1.13.4 and in CI.
 - `tests/test_staging_settings.py`: the deploy checks pass and every unsafe

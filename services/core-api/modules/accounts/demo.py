@@ -7,6 +7,8 @@ cross-tenant tests and the workspace switcher meaningful.
 
 from dataclasses import dataclass
 
+from django.conf import settings
+
 from .models import Role
 
 
@@ -41,3 +43,15 @@ MEMBERS = (
         (("lumen-studio", Role.ACCOUNTANT), ("harbor-bakery", Role.ACCOUNTANT)),
     ),
 )
+
+
+# A public demo publishes its password, but it must still not be guessable
+# before it is published (the reset job reads it from the environment).
+PUBLIC_DEMO_MIN_PASSWORD = 16
+
+DEMO_SEED_REFUSED = "Demo data is only seeded when DEBUG is on or LEDGERLENS_PUBLIC_DEMO=true."
+
+
+def demo_seeding_allowed() -> bool:
+    """Known demo passwords may only be planted locally or in a public demo."""
+    return bool(settings.DEBUG or settings.PUBLIC_DEMO)
